@@ -1,0 +1,1002 @@
+:root {
+  --ink: #1a1429;
+  --pink: #ff2e7e;
+  --pink-dark: #c9185c;
+  --yellow: #ffd633;
+  --yellow-dark: #e6a800;
+  --cyan: #00d9c8;
+  --purple: #7c3aed;
+  --green: #3ddc6c;
+  --cream: #fffdf7;
+  --glass: rgba(26, 20, 41, 0.72);
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  font-family: 'Nunito', system-ui, sans-serif;
+  background: #2b8cff;
+  color: var(--ink);
+}
+
+#canvas-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  touch-action: none;
+}
+
+#ui-root {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+#mobile-controls-root {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.pointer-auto {
+  pointer-events: auto;
+}
+
+.svg-ico {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.font-display {
+  font-family: 'Fredoka', 'Nunito', sans-serif;
+}
+
+/* ==================== FALL GUYS TOP BAR ==================== */
+.fg-topbar {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: max(18px, env(safe-area-inset-left));
+  right: max(18px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.fg-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--pink);
+  color: #ffffff;
+  border: 3.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 7px 16px;
+  box-shadow: 0 5px 0 var(--ink);
+  transform: skewX(-6deg);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
+
+.fg-brand > * {
+  transform: skewX(6deg);
+}
+
+.fg-nav-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(26, 20, 41, 0.78);
+  padding: 5px;
+  border-radius: 999px;
+  border: 3px solid var(--ink);
+  box-shadow: 0 5px 0 rgba(26, 20, 41, 0.35);
+  backdrop-filter: blur(8px);
+}
+
+.fg-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: transparent;
+  color: #e9e4f5;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 8px 20px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.fg-tab:hover {
+  color: #ffffff;
+  transform: scale(1.04);
+}
+
+.fg-tab.active {
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.fg-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fg-name-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--cream);
+  border: 3.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 5px 12px 5px 14px;
+  box-shadow: 0 4px 0 var(--ink);
+  font-weight: 900;
+  font-size: 0.95rem;
+}
+
+.fg-name-input {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 900;
+  font-size: 0.95rem;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  width: 112px;
+  user-select: text;
+}
+
+.fg-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 3.5px solid var(--ink);
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.fg-icon-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.fg-icon-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.fg-icon-btn.small {
+  width: 32px;
+  height: 32px;
+  border-width: 2.5px;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+/* ==================== SQUAD / ROOM STRIP (TOP LEFT) ==================== */
+.fg-squad-box {
+  position: absolute;
+  top: 76px;
+  left: max(18px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 270px;
+}
+
+.fg-room-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--yellow);
+  border: 3.5px solid var(--ink);
+  border-radius: 18px;
+  padding: 8px 12px 8px 14px;
+  box-shadow: 0 5px 0 var(--ink);
+}
+
+.fg-room-code {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.55rem;
+  letter-spacing: 4px;
+  line-height: 1;
+}
+
+.fg-room-label {
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  opacity: 0.72;
+}
+
+.fg-squad-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fg-squad-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 253, 247, 0.92);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 12px 4px 7px;
+  font-weight: 900;
+  font-size: 0.88rem;
+  box-shadow: 0 3px 0 var(--ink);
+  width: fit-content;
+}
+
+.fg-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+}
+
+/* ==================== FALL GUYS BOTTOM ANCHORS ==================== */
+.fg-bottom-left {
+  position: absolute;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: max(22px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fg-join-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(26, 20, 41, 0.8);
+  padding: 8px 10px;
+  border-radius: 20px;
+  border: 3.5px solid var(--ink);
+  box-shadow: 0 6px 0 rgba(26, 20, 41, 0.4);
+  backdrop-filter: blur(8px);
+}
+
+.fg-code-input {
+  width: 118px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 3px solid var(--ink);
+  background: #ffffff;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink);
+  outline: none;
+  user-select: text;
+}
+
+.fg-bottom-right {
+  position: absolute;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  right: max(22px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+/* Iconic Fall Guys Skewed Play CTA */
+.fg-play-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 240px;
+  padding: 16px 34px;
+  border: 4.5px solid var(--ink);
+  border-radius: 24px;
+  background: linear-gradient(180deg, #ff4b91 0%, var(--pink) 55%, var(--pink-dark) 100%);
+  color: #ffffff;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-shadow: 0 3px 0 var(--ink);
+  box-shadow: 0 8px 0 var(--ink), inset 0 4px 0 rgba(255, 255, 255, 0.35);
+  transform: skewX(-7deg);
+  cursor: pointer;
+  transition: transform 0.1s cubic-bezier(0.2, 1.5, 0.4, 1), box-shadow 0.1s ease;
+}
+
+.fg-play-cta > * {
+  transform: skewX(7deg);
+}
+
+.fg-play-cta:hover {
+  transform: skewX(-7deg) translateY(-3px) scale(1.03);
+  box-shadow: 0 11px 0 var(--ink), inset 0 4px 0 rgba(255, 255, 255, 0.45);
+}
+
+.fg-play-cta:active {
+  transform: skewX(-7deg) translateY(5px);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.fg-play-cta.yellow {
+  background: linear-gradient(180deg, #ffe766 0%, var(--yellow) 60%, var(--yellow-dark) 100%);
+  color: var(--ink);
+  text-shadow: none;
+}
+
+/* Mode Selector Ticket Card (above Play CTA, just like Fall Guys!) */
+.fg-mode-ticket {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 260px;
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  padding: 10px 16px;
+  box-shadow: 0 6px 0 var(--ink);
+  cursor: pointer;
+  transform: skewX(-4deg);
+  transition: transform 0.1s ease;
+}
+
+.fg-mode-ticket:hover {
+  transform: skewX(-4deg) translateY(-2px);
+}
+
+.fg-mode-ticket > * {
+  transform: skewX(4deg);
+}
+
+.fg-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--purple);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  letter-spacing: 0.6px;
+}
+
+.fg-mode-name {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.15rem;
+  margin-top: 2px;
+}
+
+.fg-bot-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(26, 20, 41, 0.8);
+  color: #ffffff;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(26, 20, 41, 0.4);
+}
+
+.fg-bot-toggle.on {
+  background: var(--green);
+  color: var(--ink);
+}
+
+/* Mode Picker Popover */
+.fg-mode-popover {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  margin-bottom: 10px;
+  width: 310px;
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  border-radius: 22px;
+  padding: 12px;
+  box-shadow: 0 10px 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fg-mode-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: #ffffff;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 9px 12px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.98rem;
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+
+.fg-mode-option:hover {
+  transform: translateX(-3px);
+}
+
+.fg-mode-option.active {
+  background: var(--yellow);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+/* ==================== WARDROBE DRAWER (LEFT SIDE) ==================== */
+.fg-wardrobe {
+  position: absolute;
+  top: 76px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: max(18px, env(safe-area-inset-left));
+  width: 340px;
+  max-width: calc(100vw - 36px);
+  background: rgba(255, 253, 247, 0.95);
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  box-shadow: 0 9px 0 var(--ink);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  animation: slideInLeft 0.18s ease-out;
+}
+
+.fg-subtabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.fg-subtab {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.92rem;
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 3px solid var(--ink);
+  background: #ffffff;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.fg-subtab.active {
+  background: var(--purple);
+  color: #ffffff;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.costume-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.costume-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 3px solid var(--ink);
+  background: #ffffff;
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+
+.costume-card:hover {
+  transform: translateY(-2px);
+}
+
+.costume-card.active {
+  background: var(--yellow);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.costume-title {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1rem;
+}
+
+.costume-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  opacity: 0.72;
+}
+
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 11px;
+  padding: 4px 2px;
+}
+
+.swatch {
+  height: 40px;
+  border-radius: 12px;
+  border: 3px solid var(--ink);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.swatch.selected {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 2.5px #ffffff, 0 0 0 5.5px var(--ink);
+}
+
+.fg-spin-hint {
+  position: absolute;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(26, 20, 41, 0.72);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+/* ==================== BUTTONS & ERROR ==================== */
+.fg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.98rem;
+  padding: 10px 16px;
+  border: 3.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 4px 0 var(--ink);
+  background: var(--cyan);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.fg-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.fg-btn.pink {
+  background: var(--pink);
+  color: #ffffff;
+}
+
+.fg-btn.yellow {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.fg-btn.small {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  border-width: 3px;
+  box-shadow: 0 3px 0 var(--ink);
+  border-radius: 11px;
+}
+
+.error-toast {
+  background: #ffe3eb;
+  border: 3px solid var(--pink);
+  color: #a61144;
+  font-weight: 900;
+  font-size: 0.86rem;
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+
+/* ==================== IN-GAME HUD ==================== */
+.hud-top {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hud-pill {
+  background: var(--cream);
+  border: 3.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 7px 14px;
+  box-shadow: 0 4px 0 var(--ink);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-timer {
+  font-size: 1.75rem;
+  background: var(--yellow);
+  padding: 5px 20px;
+  transform: skewX(-6deg);
+}
+
+.hud-badge {
+  background: var(--pink);
+  color: #ffffff;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 2.5px solid var(--ink);
+  font-size: 0.74rem;
+}
+
+.controls-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 16px;
+  background: rgba(26, 20, 41, 0.82);
+  color: #ffffff;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 6px 13px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  display: flex;
+  gap: 11px;
+  flex-wrap: wrap;
+}
+
+.kbd {
+  background: var(--yellow);
+  color: var(--ink);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-family: 'Fredoka', sans-serif;
+  margin-right: 4px;
+}
+
+.feed-box {
+  position: absolute;
+  top: 78px;
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.feed-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: 5px 12px;
+  font-weight: 900;
+  font-size: 0.86rem;
+  box-shadow: 0 4px 0 var(--ink);
+  animation: popIn 0.2s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.feed-item.qualify {
+  background: var(--green);
+}
+
+.feed-item.eliminated {
+  background: var(--pink);
+  color: #ffffff;
+}
+
+/* Center Banners & Podium */
+.center-banner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  pointer-events: none;
+}
+
+.intro-card {
+  background: var(--cream);
+  border: 5px solid var(--ink);
+  border-radius: 28px;
+  padding: 24px 36px;
+  text-align: center;
+  box-shadow: 0 11px 0 var(--ink);
+  transform: rotate(-1.5deg);
+  max-width: 520px;
+  width: 100%;
+  animation: popIn 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.intro-title {
+  font-family: 'Fredoka', sans-serif;
+  font-size: clamp(2rem, 5vw, 3rem);
+  margin: 8px 0 6px;
+  color: var(--pink);
+  -webkit-text-stroke: 2px var(--ink);
+  text-shadow: 0 5px 0 var(--ink);
+}
+
+.countdown-num {
+  font-family: 'Fredoka', sans-serif;
+  font-size: clamp(5rem, 14vw, 7.5rem);
+  color: var(--yellow);
+  -webkit-text-stroke: 5px var(--ink);
+  text-shadow: 0 10px 0 var(--ink);
+  animation: popIn 0.22s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+.podium-overlay {
+  position: absolute;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(500px, 92vw);
+}
+
+.podium-card {
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  border-radius: 24px;
+  padding: 16px 18px;
+  box-shadow: 0 8px 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: 6px 12px;
+  font-weight: 900;
+}
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  border-radius: 8px;
+  border: 2px solid var(--ink);
+  background: #f1ecff;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.84rem;
+  margin-right: 8px;
+}
+
+.rank-badge.r1 {
+  background: var(--yellow);
+}
+.rank-badge.r2 {
+  background: #cbd5e1;
+}
+.rank-badge.r3 {
+  background: #f4a261;
+}
+
+.spectate-pill {
+  position: absolute;
+  bottom: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--purple);
+  color: #ffffff;
+  border: 3.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-family: 'Fredoka', sans-serif;
+  box-shadow: 0 5px 0 var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ==================== MOBILE TOUCH CONTROLS ==================== */
+.mobile-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.joy-base {
+  position: absolute;
+  left: max(22px, env(safe-area-inset-left));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: rgba(26, 20, 41, 0.38);
+  border: 4px solid rgba(255, 255, 255, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.joy-knob {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--yellow);
+  border: 4px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  pointer-events: none;
+}
+
+.mobile-actions {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  touch-action: none;
+}
+
+.m-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 50%;
+  border: 4px solid var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.74rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.m-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.m-btn-jump {
+  width: 84px;
+  height: 84px;
+  background: var(--green);
+}
+
+.m-btn-dive {
+  width: 68px;
+  height: 68px;
+  background: var(--pink);
+  color: #ffffff;
+}
+
+.m-btn-emote {
+  width: 50px;
+  height: 50px;
+  background: var(--yellow);
+}
+
+@keyframes popIn {
+  0% {
+    transform: scale(0.6) rotate(-3deg);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) rotate(-1.5deg);
+    opacity: 1;
+  }
+}
+
+@keyframes slideInLeft {
+  0% {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* ==================== RESPONSIVE MOBILE LAYOUT ==================== */
+@media (max-width: 760px) {
+  .fg-brand-text {
+    display: none;
+  }
+  .fg-brand {
+    padding: 7px 11px;
+  }
+  .fg-tab {
+    padding: 7px 13px;
+    font-size: 0.88rem;
+  }
+  .fg-name-input {
+    width: 78px;
+    font-size: 0.85rem;
+  }
+  .fg-play-cta {
+    min-width: 180px;
+    padding: 13px 22px;
+    font-size: 1.25rem;
+  }
+  .fg-mode-ticket {
+    min-width: 210px;
+    padding: 8px 12px;
+  }
+  .fg-wardrobe {
+    top: auto;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    max-height: 46dvh;
+  }
+  .fg-spin-hint {
+    display: none;
+  }
+  .controls-bar {
+    display: none;
+  }
+  .hud-pill {
+    padding: 5px 10px;
+    font-size: 0.84rem;
+  }
+  .hud-timer {
+    font-size: 1.35rem;
+    padding: 4px 14px;
+  }
+}

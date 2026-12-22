@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: toon-tumble
+    runtime: node
+    plan: free
+    buildCommand: npm install --prefix client && npm install --prefix server && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
