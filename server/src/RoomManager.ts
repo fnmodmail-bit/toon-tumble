@@ -75,6 +75,7 @@ export class RoomManager {
         qualifyLimit: 4,
         qualifiedCount: 0,
         eliminatedCount: 0,
+        lobbyVotes: [],
         winnerId: null,
         brokenHexes: {},
         smashedDoors: {},
@@ -144,8 +145,34 @@ export class RoomManager {
       const room = this.getRoomForSocket(socket.id);
       if (!room) return;
       const p = room.state.players[socket.id];
-      if (!p?.isHost) return;
-      this.resetToLobby(room);
+      if (!p) return;
+
+      // Host can immediately bring everyone back to lobby at any time!
+      if (p.isHost) {
+        this.resetToLobby(room);
+        return;
+      }
+
+      // Non-host players cast a "return to lobby" vote (and stop playing if active).
+      // As soon as ALL human players have requested lobby, immediately return everyone to lobby!
+      if (!room.state.lobbyVotes.includes(socket.id)) {
+        room.state.lobbyVotes.push(socket.id);
+      }
+      if (!p.qualified && !p.eliminated && room.state.phase === 'playing') {
+        p.eliminated = true;
+      }
+
+      const humans = Object.values(room.state.players).filter((pl) => !pl.isBot);
+      const allWantLobby = humans.length > 0 && humans.every((pl) => room.state.lobbyVotes.includes(pl.id));
+      if (allWantLobby) {
+        this.resetToLobby(room);
+      } else {
+        this.broadcastState(room);
+      }
+    });
+
+    socket.on('leave_room', () => {
+      this.leaveCurrentRoom(socket);
     });
 
     socket.on('player_state', (upd: PlayerInputUpdate) => {
@@ -270,6 +297,7 @@ export class RoomManager {
     if (!room) return;
     const wasHost = room.state.players[socket.id]?.isHost;
     delete room.state.players[socket.id];
+    room.state.lobbyVotes = room.state.lobbyVotes.filter((id) => id !== socket.id);
 
     const remainingHumans = Object.values(room.state.players).filter((p) => !p.isBot);
     if (remainingHumans.length === 0) {
@@ -303,6 +331,7 @@ export class RoomManager {
     room.botMems.clear();
     room.state.phase = 'lobby';
     room.state.roundNumber = 0;
+    room.state.lobbyVotes = [];
     room.state.winnerId = null;
     room.state.brokenHexes = {};
     room.state.smashedDoors = {};
@@ -361,6 +390,7 @@ export class RoomManager {
     room.state.revealedTiles = {};
     room.state.qualifiedCount = 0;
     room.state.eliminatedCount = 0;
+    room.state.lobbyVotes = [];
 
     const allPlayers = Object.values(room.state.players);
     room.state.qualifyLimit = Math.max(1, Math.ceil(allPlayers.length * 0.7));
@@ -535,17 +565,21 @@ export class RoomManager {
       }
 
       const all = Object.values(st.players);
+      const humans = all.filter((p) => !p.isBot);
       const alive = all.filter((p) => !p.eliminated && !p.qualified);
       const isRaceType = st.currentMode === 'race' || st.currentMode === 'doors' || st.currentMode === 'tiptoe';
 
       if (isRaceType) {
-        const allHumansDone = all.filter((p) => !p.isBot).every((p) => p.qualified || p.eliminated);
-        if (st.qualifiedCount >= st.qualifyLimit || alive.length === 0 || st.phaseTimer <= 0 || (allHumansDone && st.qualifiedCount > 0 && st.phaseTimer < 65)) {
+        const allHumansDone = humans.length > 0 && humans.every((p) => p.qualified || p.eliminated);
+        if (st.qualifiedCount >= st.qualifyLimit || alive.length === 0 || st.phaseTimer <= 0 || allHumansDone) {
           this.endRound(room);
         }
       } else {
+        // Survival (hex / spin): NEVER force friends to watch AI bots!
+        // If all human players are eliminated (after 1.5s grace), end round immediately!
+        const allHumansEliminated = humans.length > 0 && humans.every((p) => p.eliminated);
         const minAlive = all.length > 1 ? 1 : 0;
-        if (alive.length <= minAlive || st.phaseTimer <= 0) {
+        if (alive.length <= minAlive || st.phaseTimer <= 0 || (allHumansEliminated && st.roundTime > 1.5)) {
           this.endRound(room);
         }
       }

@@ -64,6 +64,7 @@ export interface RoomState {
   qualifyLimit: number;
   qualifiedCount: number;
   eliminatedCount: number;
+  lobbyVotes: string[]; // human player IDs who clicked "Lobiye Dön" during a match
   winnerId: string | null;
   brokenHexes: Record<string, number>; // "layer:q:r" -> server roundTime
   smashedDoors: Record<string, number>; // "row:col" -> server roundTime

@@ -124,7 +124,7 @@ export class UIManager {
     const playerSig = Object.values(state.players)
       .map((p) => `${p.id}:${p.name}:${p.isHost}:${p.cosmetics.colorIndex}:${p.cosmetics.costume}:${p.score}:${p.qualified}:${p.eliminated}`)
       .join('|');
-    const key = `${state.code}|${state.phase}|${state.currentMode}|${state.roundNumber}|${state.settings.playlist}|${state.settings.fillBots}|${this.activeTab}|${this.wardrobeTab}|${this.modePickerOpen}|${this.copiedToast}|${playerSig}`;
+    const key = `${state.code}|${state.phase}|${state.currentMode}|${state.roundNumber}|${state.settings.playlist}|${state.settings.fillBots}|${state.lobbyVotes.length}|${this.activeTab}|${this.wardrobeTab}|${this.modePickerOpen}|${this.copiedToast}|${playerSig}`;
 
     if (key !== this.lastRenderKey) {
       // Avoid stealing focus while user is actively editing their nickname input!
@@ -453,6 +453,13 @@ export class UIManager {
     // ==================== IN-GAME HUD ====================
     const info = MODE_INFO[state.currentMode];
     const isSpectating = Boolean(me && (me.qualified || me.eliminated) && state.phase === 'playing');
+    const humanCount = Object.values(state.players).filter((p) => !p.isBot).length;
+    const votedLobby = state.lobbyVotes.includes(myId);
+    const lobbyVoteText = isHost
+      ? 'Lobiye Dön'
+      : votedLobby
+        ? `Bekleniyor (${state.lobbyVotes.length}/${humanCount})`
+        : `Lobiye Dön${state.lobbyVotes.length > 0 ? ` (${state.lobbyVotes.length}/${humanCount})` : ''}`;
 
     let centerOverlay = '';
     if (state.phase === 'intro') {
@@ -503,6 +510,9 @@ export class UIManager {
         <div id="hud-timer" class="hud-pill hud-timer">${Math.max(0, Math.ceil(state.phaseTimer))}s</div>
         <div style="display:flex;align-items:center;gap:6px;pointer-events:auto;">
           <div id="hud-counter" class="hud-pill">...</div>
+          <button id="btn-hud-lobby" class="fg-icon-btn" title="${lobbyVoteText}" aria-label="Lobiye Dön">
+            ${icon('home', 18)}
+          </button>
           <button id="btn-fullscreen" class="fg-icon-btn" title="Tam Ekran" aria-label="Tam Ekran">
             ${icon(document.fullscreenElement ? 'exitFullscreen' : 'fullscreen', 18)}
           </button>
@@ -522,6 +532,7 @@ export class UIManager {
               ${icon('eye', 18)}
               <span id="spectate-name">${me.qualified ? 'BİTİRDİN!' : 'ELENDİN!'} ${spectatingName ? `· İzleniyor: ${escapeHtml(spectatingName)}` : ''}</span>
               <button id="btn-next-spec" class="fg-btn small yellow">Değiştir</button>
+              <button id="btn-spec-lobby" class="fg-btn small pink">${icon('home', 14)}<span>${lobbyVoteText}</span></button>
             </div>`
           : ''
       }
@@ -550,6 +561,12 @@ export class UIManager {
       soundManager.play('ui_click');
       this.cb.onCycleSpectate();
     });
+    const onLobbyClick = () => {
+      soundManager.play('ui_click');
+      this.cb.onReturnLobby();
+    };
+    this.root.querySelector('#btn-hud-lobby')?.addEventListener('click', onLobbyClick);
+    this.root.querySelector('#btn-spec-lobby')?.addEventListener('click', onLobbyClick);
     this.bindMuteEvent();
   }
 
