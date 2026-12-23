@@ -26,6 +26,8 @@ const MODE_ICON: Record<PlaylistMode, IconName> = {
   race: 'flag',
   doors: 'door',
   tiptoe: 'grid',
+  climb: 'jump',
+  crumble: 'sparkles',
   spin: 'spin',
   hex: 'hex',
 };
@@ -42,6 +44,8 @@ export class UIManager {
   private wardrobeTab: 'costume' | 'color' | 'pattern' = 'costume';
   private modePickerOpen = false;
   private isTouchDevice = false;
+  private serverConnected = false;
+  private isConnectingAction = false;
 
   private feedItems: { id: number; text: string; kind: 'qualify' | 'eliminated' }[] = [];
   private nextFeedId = 1;
@@ -93,6 +97,14 @@ export class UIManager {
     return this.activeTab;
   }
 
+  public setConnected(connected: boolean): void {
+    if (this.serverConnected === connected) return;
+    this.serverConnected = connected;
+    if (!this.root.querySelector('#btn-start') && !this.root.querySelector('#hud-timer')) {
+      this.render(null, '', null);
+    }
+  }
+
   public pushFeed(ev: FeedEvent): void {
     const id = this.nextFeedId++;
     const text =
@@ -140,7 +152,12 @@ export class UIManager {
     }
     if (this.counterEl) {
       const all = Object.values(state.players);
-      const isRace = state.currentMode === 'race' || state.currentMode === 'doors' || state.currentMode === 'tiptoe';
+      const isRace =
+        state.currentMode === 'race' ||
+        state.currentMode === 'doors' ||
+        state.currentMode === 'tiptoe' ||
+        state.currentMode === 'climb' ||
+        state.currentMode === 'crumble';
       if (isRace) {
         this.counterEl.textContent = `BİTİREN: ${state.qualifiedCount} / ${state.qualifyLimit}`;
       } else {
@@ -262,20 +279,21 @@ export class UIManager {
           this.activeTab === 'play'
             ? `
             <div class="fg-bottom-left pointer-auto">
+              ${!this.serverConnected ? `<div class="error-toast" style="background:#fff7d6;border-color:var(--yellow-dark);color:var(--ink);">Sunucu uyandırılıyor, lütfen bekle...</div>` : ''}
               ${this.errorMsg ? `<div class="error-toast">${escapeHtml(this.errorMsg)}</div>` : ''}
               <div class="fg-join-strip">
                 <input id="inp-code" class="fg-code-input" maxlength="4" value="${escapeHtml(this.joinCode)}" placeholder="KOD" aria-label="Oda Kodu" />
-                <button id="btn-join" class="fg-btn yellow">
+                <button id="btn-join" class="fg-btn yellow" ${this.isConnectingAction ? 'disabled' : ''}>
                   ${icon('users', 17)}
-                  <span>KATIL</span>
+                  <span>${this.isConnectingAction ? '...' : 'KATIL'}</span>
                 </button>
               </div>
             </div>
 
             <div class="fg-bottom-right pointer-auto">
-              <button id="btn-create" class="fg-play-cta">
+              <button id="btn-create" class="fg-play-cta" ${this.isConnectingAction ? 'disabled' : ''}>
                 ${icon('play', 26)}
-                <span>ODA KUR</span>
+                <span>${this.isConnectingAction ? 'BAĞLANIYOR...' : 'ODA KUR'}</span>
               </button>
             </div>
             <div class="fg-spin-hint">Karakteri döndürmek için sürükle</div>
@@ -612,10 +630,14 @@ export class UIManager {
     });
 
     this.root.querySelector('#btn-create')?.addEventListener('click', async () => {
+      if (this.isConnectingAction) return;
       soundManager.unlock();
       soundManager.play('ui_click');
       this.errorMsg = '';
+      this.isConnectingAction = true;
+      this.render(null, '', null);
       const err = await this.cb.onCreateRoom(this.playerName || 'Oyuncu', this.cosmetics);
+      this.isConnectingAction = false;
       if (err) {
         this.errorMsg = err;
         this.render(null, '', null);
@@ -623,10 +645,14 @@ export class UIManager {
     });
 
     this.root.querySelector('#btn-join')?.addEventListener('click', async () => {
+      if (this.isConnectingAction) return;
       soundManager.unlock();
       soundManager.play('ui_click');
       this.errorMsg = '';
+      this.isConnectingAction = true;
+      this.render(null, '', null);
       const err = await this.cb.onJoinRoom(this.joinCode, this.playerName || 'Oyuncu', this.cosmetics);
+      this.isConnectingAction = false;
       if (err) {
         this.errorMsg = err;
         this.render(null, '', null);

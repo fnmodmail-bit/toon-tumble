@@ -89,11 +89,14 @@ export function getCostumeModelUrl(costume: CostumeType): string | null {
   return `/models/costume_${costume}.glb`;
 }
 
+/**
+ * Only preload the 2 essential base models on startup so mobile 4G connections
+ * connect to Socket.IO immediately without saturating HTTP connections!
+ * Individual costumes load lazily on demand and are cached afterwards.
+ */
 export async function preloadAllModels(): Promise<void> {
-  const costumes: CostumeType[] = ['vampire', 'knight', 'pirate', 'astronaut', 'wizard', 'cat', 'king', 'cyber'];
   await Promise.all([
     loadGlbTemplate('/models/bean_base.glb', 1.045, ['Eye', 'Blush']),
     loadGlbTemplate('/models/lobby_stage.glb', 1.018, ['ArchBulb', 'StageLEDRing', 'CenterPad']),
-    ...costumes.map((c) => loadGlbTemplate(`/models/costume_${c}.glb`, 1.04, ['Fang', 'EyePatch', 'Medallion'])),
   ]);
 }

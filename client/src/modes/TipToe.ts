@@ -4,6 +4,7 @@ import {
   TIPTOE_COLS,
   TIPTOE_FINISH_Z,
   TIPTOE_KILL_Y,
+  TIPTOE_MID_ROW,
   TIPTOE_START_Z,
   TIPTOE_TILE_SIZE,
   generateTipToeGrid,
@@ -72,11 +73,11 @@ export class TipToeArena {
     addInkOutline(banner, 1.05);
     this.group.add(banner);
 
-    // Mystery tiles grid
+    // Mystery tiles grid (with glowing cyan midway checkpoint row!)
     const tileGeo = new THREE.BoxGeometry(TIPTOE_TILE_SIZE - 0.18, 0.42, TIPTOE_TILE_SIZE - 0.18);
     const defs = generateTipToeGrid(seed);
     for (const def of defs) {
-      const mat = createCelMaterial({ color: '#FFE156' });
+      const mat = createCelMaterial({ color: def.isCheckpoint ? '#4CC9F0' : '#FFE156' });
       const mesh = new THREE.Mesh(tileGeo, mat);
       mesh.position.set(def.x, -0.21, def.z);
       mesh.receiveShadow = true;
@@ -90,6 +91,11 @@ export class TipToeArena {
 
   public update(revealedTiles: Record<string, number>): void {
     for (const [key, tile] of this.tiles) {
+      if (tile.def.isCheckpoint) {
+        tile.mesh.visible = true;
+        tile.mat.color.set('#4CC9F0');
+        continue;
+      }
       const revealed = revealedTiles[key] !== undefined;
       if (!revealed) {
         tile.mesh.visible = true;
@@ -97,13 +103,11 @@ export class TipToeArena {
         tile.mat.emissive.setHex(0x000000);
         tile.shattered = false;
       } else if (tile.def.isReal) {
-        // Real path tile glows emerald green!
         tile.mesh.visible = true;
         tile.mat.color.set('#52E052');
         tile.mat.emissive.set('#22C55E');
         tile.mat.emissiveIntensity = 0.28;
       } else {
-        // Fake tile shatters immediately!
         if (!tile.shattered) {
           tile.shattered = true;
           this.onFakeBreak?.(new THREE.Vector3(tile.def.x, 0, tile.def.z));
@@ -175,7 +179,13 @@ export class TipToeArena {
 
     let respawn: TipToePhysicsResult['respawn'];
     if (pos.y < TIPTOE_KILL_Y) {
-      respawn = { x: (Math.random() - 0.5) * 6, y: 2.5, z: TIPTOE_START_Z + 4 };
+      const midZ = TIPTOE_START_Z - (TIPTOE_MID_ROW + 0.5) * TIPTOE_TILE_SIZE;
+      const reachedMid = pos.z <= midZ + 1.2;
+      respawn = {
+        x: (Math.random() - 0.5) * 6,
+        y: 2.4,
+        z: reachedMid ? midZ : TIPTOE_START_Z + 4,
+      };
     }
 
     return {

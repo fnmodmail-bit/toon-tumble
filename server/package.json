@@ -9,6 +9,8 @@
     "start": "node dist/server/src/index.js"
   },
   "dependencies": {
+    "@types/compression": "^1.8.1",
+    "compression": "^1.8.2",
     "cors": "^2.8.5",
     "express": "^4.21.2",
     "socket.io": "^4.8.1"

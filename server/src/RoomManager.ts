@@ -19,6 +19,7 @@ interface RoomInternal {
   botMems: Map<string, BotMemory>;
   showQueue: GameMode[];
   lastTickMs: number;
+  broadcastAccum: number;
 }
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -35,8 +36,8 @@ function generateRoomCode(existing: Set<string>): string {
 }
 
 function buildShowQueue(): GameMode[] {
-  const openers: GameMode[] = ['race', 'doors'];
-  const mids: GameMode[] = ['tiptoe', 'spin'];
+  const openers: GameMode[] = ['race', 'doors', 'crumble'];
+  const mids: GameMode[] = ['climb', 'tiptoe', 'spin'];
   const r1 = openers[Math.floor(Math.random() * openers.length)];
   const r2 = mids[Math.floor(Math.random() * mids.length)];
   return [r1, r2, 'hex'];
@@ -86,6 +87,7 @@ export class RoomManager {
         botMems: new Map(),
         showQueue: buildShowQueue(),
         lastTickMs: Date.now(),
+        broadcastAccum: 0,
       };
       this.rooms.set(code, room);
       this.addHumanPlayer(room, socket, payload.name, payload.cosmetics, true);
@@ -219,7 +221,8 @@ export class RoomManager {
 
     socket.on('hex_step', (key: string) => {
       const room = this.getRoomForSocket(socket.id);
-      if (!room || room.state.phase !== 'playing' || room.state.currentMode !== 'hex') return;
+      if (!room || room.state.phase !== 'playing') return;
+      if (room.state.currentMode !== 'hex' && room.state.currentMode !== 'crumble') return;
       this.triggerHexBreak(room, key);
     });
 
@@ -404,7 +407,7 @@ export class RoomManager {
       p.vz = 0;
       p.anim = 'idle';
 
-      if (mode === 'race' || mode === 'doors') {
+      if (mode === 'race' || mode === 'doors' || mode === 'climb' || mode === 'crumble') {
         const col = idx % 4;
         const row = Math.floor(idx / 4);
         p.x = (col - 1.5) * 2.8;
@@ -541,7 +544,8 @@ export class RoomManager {
       if (st.phaseTimer <= 0) {
         st.phase = 'playing';
         st.roundTime = 0;
-        st.phaseTimer = st.currentMode === 'race' || st.currentMode === 'doors' || st.currentMode === 'tiptoe' ? 75 : 70;
+        // Generous timers for our new long 220m / 175m / 18-row courses!
+        st.phaseTimer = st.currentMode === 'hex' || st.currentMode === 'spin' ? 80 : 120;
       }
     } else if (st.phase === 'playing') {
       st.roundTime += dt;
@@ -567,7 +571,12 @@ export class RoomManager {
       const all = Object.values(st.players);
       const humans = all.filter((p) => !p.isBot);
       const alive = all.filter((p) => !p.eliminated && !p.qualified);
-      const isRaceType = st.currentMode === 'race' || st.currentMode === 'doors' || st.currentMode === 'tiptoe';
+      const isRaceType =
+        st.currentMode === 'race' ||
+        st.currentMode === 'doors' ||
+        st.currentMode === 'tiptoe' ||
+        st.currentMode === 'climb' ||
+        st.currentMode === 'crumble';
 
       if (isRaceType) {
         const allHumansDone = humans.length > 0 && humans.every((p) => p.qualified || p.eliminated);
@@ -575,8 +584,6 @@ export class RoomManager {
           this.endRound(room);
         }
       } else {
-        // Survival (hex / spin): NEVER force friends to watch AI bots!
-        // If all human players are eliminated (after 1.5s grace), end round immediately!
         const allHumansEliminated = humans.length > 0 && humans.every((p) => p.eliminated);
         const minAlive = all.length > 1 ? 1 : 0;
         if (alive.length <= minAlive || st.phaseTimer <= 0 || (allHumansEliminated && st.roundTime > 1.5)) {
@@ -594,7 +601,15 @@ export class RoomManager {
       }
     }
 
-    this.broadcastState(room);
+    // Smart bandwidth throttling:
+    // - In lobby/podium: only send 1Hz heartbeat (changes already broadcast immediately!)
+    // - During active play: broadcast at ~15Hz (smooth interpolation, zero mobile socket flood!)
+    room.broadcastAccum += dt;
+    const interval = st.phase === 'playing' || st.phase === 'countdown' ? 0.066 : st.phase === 'lobby' || st.phase === 'podium' ? 1.0 : 0.2;
+    if (room.broadcastAccum >= interval) {
+      room.broadcastAccum = 0;
+      this.broadcastState(room);
+    }
   }
 
   private broadcastState(room: RoomInternal): void {

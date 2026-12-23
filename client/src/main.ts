@@ -7,10 +7,12 @@ import { BeanCharacter } from './engine/BeanCharacter';
 import { createCelScene } from './engine/CelRenderer';
 import { preloadAllModels } from './engine/ModelLoader';
 import { VFXManager } from './engine/VFXManager';
+import { CrumbleRunArena } from './modes/CrumbleRun';
 import { DoorDashArena } from './modes/DoorDash';
 import { HexDropArena } from './modes/HexDrop';
 import { LobbyStage } from './modes/LobbyStage';
 import { ObstacleRaceArena } from './modes/ObstacleRace';
+import { SlimeClimbArena } from './modes/SlimeClimb';
 import { SpinSurvivalArena } from './modes/SpinSurvival';
 import { TipToeArena } from './modes/TipToe';
 import { NetworkClient } from './net/NetworkClient';
@@ -36,6 +38,8 @@ let activeArenaGroup: THREE.Group | null = null;
 let raceArena: ObstacleRaceArena | null = null;
 let doorArena: DoorDashArena | null = null;
 let tipToeArena: TipToeArena | null = null;
+let climbArena: SlimeClimbArena | null = null;
+let crumbleArena: CrumbleRunArena | null = null;
 let hexArena: HexDropArena | null = null;
 let spinArena: SpinSurvivalArena | null = null;
 let loadedArenaKey = '';
@@ -154,6 +158,10 @@ const ui = new UIManager(uiRoot, localName, localCosmetics, {
   },
 });
 
+net.onConnectionChange = (connected) => {
+  ui.setConnected(connected);
+};
+
 net.onRoundReset = (payload) => {
   localSentQualify = false;
   localSentEliminate = false;
@@ -166,7 +174,13 @@ net.onRoundReset = (payload) => {
   }
   const me = payload.players[net.myId];
   if (me) {
-    const camYaw = payload.mode === 'race' || payload.mode === 'doors' || payload.mode === 'tiptoe' ? 0 : Math.atan2(me.x, me.z);
+    const linear =
+      payload.mode === 'race' ||
+      payload.mode === 'doors' ||
+      payload.mode === 'tiptoe' ||
+      payload.mode === 'climb' ||
+      payload.mode === 'crumble';
+    const camYaw = linear ? 0 : Math.atan2(me.x, me.z);
     controller.reset(me.x, me.y, me.z, me.rotY, camYaw);
   }
 };
@@ -235,6 +249,8 @@ function switchArena(mode: GameMode | 'lobby', seed = 0): void {
   raceArena = null;
   doorArena = null;
   tipToeArena = null;
+  climbArena = null;
+  crumbleArena = null;
   hexArena = null;
   spinArena = null;
 
@@ -250,6 +266,15 @@ function switchArena(mode: GameMode | 'lobby', seed = 0): void {
       vfx.spawnImpactBurst(pos, '#FFE156');
     });
     activeArenaGroup = tipToeArena.group;
+  } else if (mode === 'climb') {
+    climbArena = new SlimeClimbArena();
+    activeArenaGroup = climbArena.group;
+  } else if (mode === 'crumble') {
+    crumbleArena = new CrumbleRunArena((pos, color) => {
+      soundManager.play('hex_crack', { volume: 0.55 });
+      vfx.spawnImpactBurst(pos, color);
+    });
+    activeArenaGroup = crumbleArena.group;
   } else if (mode === 'hex') {
     hexArena = new HexDropArena((pos, color) => {
       soundManager.play('hex_crack', { volume: 0.55 });
@@ -456,12 +481,19 @@ function animate(): void {
     if (raceArena) raceArena.update(state.phase === 'playing' ? dt : 0, activeTime);
     if (doorArena) doorArena.update(state.smashedDoors);
     if (tipToeArena) tipToeArena.update(state.revealedTiles);
+    if (climbArena) climbArena.update(state.phase === 'playing' ? dt : 0, activeTime);
+    if (crumbleArena) crumbleArena.update(activeTime, state.brokenHexes);
     if (hexArena) hexArena.update(activeTime, state.brokenHexes);
     if (spinArena) spinArena.update(activeTime);
 
-    // Keep local controller pinned cleanly to server spawn during intro
     if (me && state.phase === 'intro') {
-      const camYaw = state.currentMode === 'race' || state.currentMode === 'doors' || state.currentMode === 'tiptoe' ? 0 : Math.atan2(me.x, me.z);
+      const linear =
+        state.currentMode === 'race' ||
+        state.currentMode === 'doors' ||
+        state.currentMode === 'tiptoe' ||
+        state.currentMode === 'climb' ||
+        state.currentMode === 'crumble';
+      const camYaw = linear ? 0 : Math.atan2(me.x, me.z);
       controller.reset(me.x, me.y, me.z, me.rotY, camYaw);
     }
 
@@ -529,6 +561,48 @@ function animate(): void {
             soundManager.play('glass_shatter', { volume: 0.85 });
             if (res.revealedPos) vfx.spawnImpactBurst(res.revealedPos, '#FF2E7E');
           }
+        }
+        if (isPlaying && res.respawn) {
+          soundManager.play('fall_whoosh', { volume: 0.8 });
+          controller.reset(res.respawn.x, res.respawn.y, res.respawn.z, Math.PI, controller.camYaw);
+        }
+        if (isPlaying && res.qualified && !localSentQualify) {
+          localSentQualify = true;
+          net.sendQualified();
+        }
+      } else if (climbArena) {
+        const res = climbArena.resolvePlayerPhysics(controller.pos, controller.vel, activeTime, isPlaying);
+        grounded = res.grounded;
+        groundY = res.groundY;
+        convVx = isPlaying ? res.conveyorVx : 0;
+        convVz = isPlaying ? res.conveyorVz : 0;
+        carryDx = isPlaying ? res.carryDx : 0;
+        if (isPlaying && res.knockback) {
+          controller.applyKnockback(res.knockback.vx, res.knockback.vy, res.knockback.vz, 0.55);
+          soundManager.play(res.knockback.sound, { volume: 0.9 });
+          vfx.spawnImpactBurst(res.knockback.pos);
+        }
+        if (isPlaying && res.eliminated && !localSentEliminate) {
+          localSentEliminate = true;
+          soundManager.play('fall_whoosh', { volume: 0.85 });
+          net.sendEliminated();
+        }
+        if (isPlaying && res.qualified && !localSentQualify) {
+          localSentQualify = true;
+          net.sendQualified();
+        }
+      } else if (crumbleArena) {
+        const res = crumbleArena.resolvePlayerPhysics(controller.pos, controller.vel, activeTime, state.brokenHexes, isPlaying);
+        grounded = res.grounded;
+        groundY = res.groundY;
+        if (isPlaying && res.steppedKey) {
+          if (res.steppedKey !== lastSteppedHex) {
+            lastSteppedHex = res.steppedKey;
+            if (state.brokenHexes[res.steppedKey] === undefined) {
+              soundManager.play('hex_step', { volume: 0.5 });
+            }
+          }
+          net.sendHexStep(res.steppedKey);
         }
         if (isPlaying && res.respawn) {
           soundManager.play('fall_whoosh', { volume: 0.8 });
@@ -640,12 +714,15 @@ function animate(): void {
     }
 
     if (state.phase === 'intro') {
-      if (state.currentMode === 'race' || state.currentMode === 'doors') {
-        camera.position.set(Math.sin(elapsed * 0.7) * 18, 20, -45 + Math.cos(elapsed * 0.7) * 32);
-        camera.lookAt(0, 2, -52);
+      if (state.currentMode === 'race' || state.currentMode === 'doors' || state.currentMode === 'crumble') {
+        camera.position.set(Math.sin(elapsed * 0.7) * 20, 24, -65 + Math.cos(elapsed * 0.7) * 45);
+        camera.lookAt(0, 2, -80);
+      } else if (state.currentMode === 'climb') {
+        camera.position.set(Math.sin(elapsed * 0.7) * 22, 24, -55 + Math.cos(elapsed * 0.7) * 35);
+        camera.lookAt(0, 7, -65);
       } else if (state.currentMode === 'tiptoe') {
-        camera.position.set(Math.sin(elapsed * 0.7) * 16, 16, -22 + Math.cos(elapsed * 0.7) * 14);
-        camera.lookAt(0, 0, -22);
+        camera.position.set(Math.sin(elapsed * 0.7) * 16, 18, -32 + Math.cos(elapsed * 0.7) * 18);
+        camera.lookAt(0, 0, -32);
       } else {
         camera.position.set(Math.cos(elapsed * 0.55) * 24, 18, Math.sin(elapsed * 0.55) * 24);
         camera.lookAt(0, state.currentMode === 'hex' ? 10 : 1, 0);

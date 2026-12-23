@@ -1,4 +1,4 @@
-export type GameMode = 'race' | 'doors' | 'tiptoe' | 'spin' | 'hex';
+export type GameMode = 'race' | 'doors' | 'tiptoe' | 'climb' | 'crumble' | 'spin' | 'hex';
 export type PlaylistMode = 'show' | GameMode;
 export type RoomPhase = 'lobby' | 'intro' | 'countdown' | 'playing' | 'round_end' | 'podium';
 
@@ -64,11 +64,11 @@ export interface RoomState {
   qualifyLimit: number;
   qualifiedCount: number;
   eliminatedCount: number;
-  lobbyVotes: string[]; // human player IDs who clicked "Lobiye Dön" during a match
+  lobbyVotes: string[];
   winnerId: string | null;
-  brokenHexes: Record<string, number>; // "layer:q:r" -> server roundTime
-  smashedDoors: Record<string, number>; // "row:col" -> server roundTime
-  revealedTiles: Record<string, number>; // "row:col" -> server roundTime (Tip Toe)
+  brokenHexes: Record<string, number>;
+  smashedDoors: Record<string, number>;
+  revealedTiles: Record<string, number>;
 }
 
 export interface PlayerInputUpdate {

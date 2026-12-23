@@ -33,32 +33,32 @@ export class DoorDashArena {
   }
 
   private buildTrack(): void {
-    // Main long colorful cel-shaded race track (z = +10 to z = -104)
-    const trackLen = 114;
+    // Extended 190m long colorful cel-shaded race track (z = +10 to z = -180)
+    const trackLen = 190;
     const floor = new THREE.Mesh(
       new THREE.BoxGeometry(DOORS_TRACK_WIDTH, 1.5, trackLen),
       createCelMaterial({ color: '#FFFFFF', map: getHalftonePlatformTexture('#FF9F1C') })
     );
-    floor.position.set(0, -0.75, -47);
+    floor.position.set(0, -0.75, -85);
     floor.receiveShadow = true;
-    addInkOutline(floor, 1.01);
+    addInkOutline(floor, 1.006);
     this.group.add(floor);
 
     // Side guardrails
     const railMat = createCelMaterial({ color: '#FFE156' });
     for (const side of [-1, 1]) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.35, trackLen), railMat);
-      rail.position.set(side * (DOORS_TRACK_WIDTH / 2 + 0.2), 0.65, -47);
+      rail.position.set(side * (DOORS_TRACK_WIDTH / 2 + 0.2), 0.65, -85);
       addInkOutline(rail, 1.04);
       this.group.add(rail);
     }
 
     // Checkered finish strip
     const finishPad = new THREE.Mesh(
-      new THREE.BoxGeometry(DOORS_TRACK_WIDTH - 0.4, 0.14, 10),
+      new THREE.BoxGeometry(DOORS_TRACK_WIDTH - 0.4, 0.14, 12),
       createCelMaterial({ color: '#FFFFFF', map: getCheckerTexture('#FFFFFF', '#1A1429', 6, 3) })
     );
-    finishPad.position.set(0, 0.04, DOORS_FINISH_Z - 3.5);
+    finishPad.position.set(0, 0.04, DOORS_FINISH_Z - 4.5);
     finishPad.receiveShadow = true;
     this.group.add(finishPad);
   }
@@ -149,7 +149,7 @@ export class DoorDashArena {
       vel.x = Math.min(0, vel.x);
     }
 
-    if (pos.z <= 10.5 && pos.z >= -104.5) {
+    if (pos.z <= 10.5 && pos.z >= -180.5) {
       groundY = 0;
       if (pos.y <= 0.22 && pos.y >= -1.1 && vel.y <= 0.1) {
         pos.y = 0;

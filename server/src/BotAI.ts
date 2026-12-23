@@ -1,6 +1,13 @@
 import {
   BEAN_PALETTES,
+  CLIMB_FINISH_Z,
+  CLIMB_PLATFORMS,
   COSTUME_OPTIONS,
+  CRUMBLE_DISAPPEAR_DELAY,
+  CRUMBLE_FINISH_Z,
+  CRUMBLE_KILL_Y,
+  CRUMBLE_SAFE_PADS,
+  CRUMBLE_TILE_SIZE,
   DOORS_FINISH_Z,
   DOORS_TRACK_WIDTH,
   GRAVITY,
@@ -23,9 +30,11 @@ import {
   TIPTOE_KILL_Y,
   TIPTOE_START_Z,
   TIPTOE_TILE_SIZE,
+  generateCrumbleTiles,
   generateDoorRows,
   generateHexTiles,
   generateTipToeGrid,
+  getClimbSlimeY,
   getSpinAngles,
   type DoorWallRow,
   type HexTileCoord,
@@ -49,6 +58,7 @@ const BOT_NAMES = [
 ];
 
 const ALL_HEX_TILES: HexTileCoord[] = generateHexTiles();
+const ALL_CRUMBLE_TILES = generateCrumbleTiles();
 
 export interface BotMemory {
   laneBias: number;
@@ -130,6 +140,10 @@ export function stepBotAI(
     stepDoorsBot(bot, mem, dt, hooks);
   } else if (mode === 'tiptoe') {
     stepTipToeBot(bot, mem, dt, hooks);
+  } else if (mode === 'climb') {
+    stepClimbBot(bot, mem, dt, roundTime, hooks);
+  } else if (mode === 'crumble') {
+    stepCrumbleBot(bot, mem, dt, roundTime, hooks);
   } else if (mode === 'hex') {
     stepHexBot(bot, mem, dt, roundTime, hooks.brokenHexes, hooks.onHexStep, hooks.onEliminate);
   } else if (mode === 'spin') {
@@ -306,6 +320,121 @@ function stepTipToeBot(bot: PlayerState, mem: BotMemory, dt: number, hooks: BotW
   if (bot.z <= TIPTOE_FINISH_Z && bot.y >= -0.5) {
     hooks.onQualify(bot);
   }
+}
+
+function stepClimbBot(bot: PlayerState, mem: BotMemory, dt: number, roundTime: number, hooks: BotWorldHooks): void {
+  let targetX = mem.laneBias * 0.5;
+  let wantJump = false;
+  if (bot.z < -21 && bot.z > -36) {
+    const m1 = CLIMB_PLATFORMS.find((p) => p.id === 'c_mov1')!;
+    targetX = Math.sin(roundTime * (m1.moveSpeed ?? 1) + (m1.movePhase ?? 0)) * (m1.moveAmp ?? 0);
+    if (bot.z < -22 && bot.z > -26) wantJump = true;
+  } else if (bot.z < -50 && bot.z > -66) {
+    targetX = mem.laneBias >= 0 ? 4.6 : -4.6;
+  } else if (bot.z < -81 && bot.z > -94) {
+    const m2 = CLIMB_PLATFORMS.find((p) => p.id === 'c_mov2')!;
+    targetX = Math.sin(roundTime * (m2.moveSpeed ?? 1) + (m2.movePhase ?? 0)) * (m2.moveAmp ?? 0);
+    if (bot.z < -81.5 && bot.z > -85) wantJump = true;
+  } else if (bot.z < -94) {
+    targetX = 0;
+  }
+
+  const speed = MOVE_SPEED * (0.76 + mem.skill * 0.2);
+  bot.vx += (Math.max(-1, Math.min(1, (targetX - bot.x) * 0.65)) * speed - bot.vx) * Math.min(1, dt * 7);
+  bot.vz += (-speed - bot.vz) * Math.min(1, dt * 7);
+  bot.vy += GRAVITY * dt;
+  bot.x += bot.vx * dt;
+  bot.y += bot.vy * dt;
+  bot.z += bot.vz * dt;
+
+  let grounded = false;
+  for (const p of CLIMB_PLATFORMS) {
+    let px = p.x;
+    if (p.kind === 'moving' && p.moveAmp && p.moveSpeed) {
+      px += Math.sin(roundTime * p.moveSpeed + (p.movePhase ?? 0)) * p.moveAmp;
+    }
+    const topY = p.y + p.h / 2;
+    if (Math.abs(bot.x - px) <= p.w / 2 + 0.3 && Math.abs(bot.z - p.z) <= p.d / 2 + 0.3 && bot.y <= topY + 0.3 && bot.y >= topY - 1.4 && bot.vy <= 0) {
+      bot.y = topY;
+      bot.vy = 0;
+      grounded = true;
+      if (p.kind === 'conveyor') bot.z += (p.conveyorVz ?? 0) * dt;
+      // Jump up steps!
+      if (Math.random() < 0.08) wantJump = true;
+      break;
+    }
+  }
+  if (grounded && wantJump && mem.jumpCooldown <= 0) {
+    bot.vy = JUMP_VELOCITY;
+    mem.jumpCooldown = 0.65;
+    grounded = false;
+  }
+  if (bot.y < getClimbSlimeY(roundTime)) {
+    hooks.onEliminate(bot);
+    return;
+  }
+  const hSpeed = Math.hypot(bot.vx, bot.vz);
+  if (hSpeed > 0.4) bot.rotY = Math.atan2(bot.vx, bot.vz);
+  bot.anim = !grounded ? (bot.vy > 0 ? 'jump' : 'fall') : hSpeed > 0.8 ? 'run' : 'idle';
+  if (bot.z <= CLIMB_FINISH_Z && bot.y >= 12.0) hooks.onQualify(bot);
+}
+
+function stepCrumbleBot(bot: PlayerState, mem: BotMemory, dt: number, roundTime: number, hooks: BotWorldHooks): void {
+  const speed = MOVE_SPEED * (0.8 + mem.skill * 0.18);
+  const dx = mem.laneBias * 0.45 - bot.x;
+  bot.vx += (Math.max(-1, Math.min(1, dx * 0.5)) * speed - bot.vx) * Math.min(1, dt * 6);
+  bot.vz += (-speed - bot.vz) * Math.min(1, dt * 6);
+  bot.vy += GRAVITY * dt;
+  bot.x += bot.vx * dt;
+  bot.y += bot.vy * dt;
+  bot.z += bot.vz * dt;
+
+  let grounded = false;
+  for (const pad of CRUMBLE_SAFE_PADS) {
+    const topY = pad.y + pad.h / 2;
+    if (Math.abs(bot.x - pad.x) <= pad.w / 2 + 0.3 && Math.abs(bot.z - pad.z) <= pad.d / 2 + 0.3 && bot.y <= topY + 0.3 && bot.y >= topY - 1.2 && bot.vy <= 0) {
+      bot.y = topY;
+      bot.vy = 0;
+      grounded = true;
+      break;
+    }
+  }
+  if (!grounded) {
+    for (const t of ALL_CRUMBLE_TILES) {
+      const brokenAt = hooks.brokenHexes[t.key];
+      if (brokenAt !== undefined && roundTime - brokenAt >= CRUMBLE_DISAPPEAR_DELAY) continue;
+      if (Math.abs(bot.x - t.x) <= CRUMBLE_TILE_SIZE * 0.55 && Math.abs(bot.z - t.z) <= CRUMBLE_TILE_SIZE * 0.55 && bot.y <= t.y + 0.3 && bot.y >= t.y - 1.1 && bot.vy <= 0) {
+        bot.y = t.y;
+        bot.vy = 0;
+        grounded = true;
+        hooks.onHexStep(t.key);
+        if (mem.jumpCooldown <= 0 && Math.random() < 0.25) {
+          bot.vy = JUMP_VELOCITY * 0.85;
+          mem.jumpCooldown = 0.6;
+          grounded = false;
+        }
+        break;
+      }
+    }
+  }
+
+  if (bot.y < CRUMBLE_KILL_Y) {
+    let cp = CRUMBLE_SAFE_PADS[0];
+    for (const p of CRUMBLE_SAFE_PADS) {
+      if (p.kind !== 'finish' && bot.z <= p.z + 2) cp = p;
+    }
+    bot.x = (Math.random() - 0.5) * 6;
+    bot.y = cp.y + cp.h / 2 + 2.2;
+    bot.z = cp.z;
+    bot.vx = 0;
+    bot.vy = 0;
+    bot.vz = 0;
+  }
+
+  const hSpeed = Math.hypot(bot.vx, bot.vz);
+  if (hSpeed > 0.4) bot.rotY = Math.atan2(bot.vx, bot.vz);
+  bot.anim = !grounded ? (bot.vy > 0 ? 'jump' : 'fall') : hSpeed > 0.8 ? 'run' : 'idle';
+  if (bot.z <= CRUMBLE_FINISH_Z && bot.y >= 0.8) hooks.onQualify(bot);
 }
 
 function stepRaceBot(
