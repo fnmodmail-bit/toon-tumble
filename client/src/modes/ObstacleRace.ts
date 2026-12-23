@@ -12,6 +12,12 @@ import {
 } from '@shared/constants';
 import { addInkOutline, createCelMaterial } from '../engine/CelRenderer';
 import {
+  attachBumperModel,
+  attachFinishArchModel,
+  attachPendulumBobModel,
+  attachSweeperHubModel,
+} from '../engine/ObstacleModels';
+import {
   getCheckerTexture,
   getConveyorTexture,
   getHalftonePlatformTexture,
@@ -35,7 +41,7 @@ export class ObstacleRaceArena {
   private conveyorTextures: { tex: THREE.CanvasTexture; vz: number }[] = [];
   private sweeperPivots: { pivot: THREE.Group; index: number }[] = [];
   private pendulumPivots: { pivot: THREE.Group; index: number }[] = [];
-  private bumperMeshes: { mesh: THREE.Mesh; pulse: number }[] = [];
+  private bumperMeshes: { mesh: THREE.Object3D; pulse: number }[] = [];
 
   constructor() {
     this.buildPlatforms();
@@ -95,43 +101,16 @@ export class ObstacleRaceArena {
     for (const b of RACE_BUMPERS) {
       const group = new THREE.Group();
       group.position.set(b.x, b.y, b.z);
-
-      const mesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(b.radius, b.radius * 0.88, b.height, 16),
-        createCelMaterial({ color: b.color })
-      );
-      mesh.position.y = b.height / 2;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      addInkOutline(mesh, 1.07);
-
-      // Glowing yellow ring band around bumper
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(b.radius * 1.01, 0.14, 8, 20),
-        createCelMaterial({ color: '#FFE156', emissive: '#FFB703', emissiveIntensity: 0.25 })
-      );
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.2;
-      mesh.add(ring);
-
-      group.add(mesh);
+      attachBumperModel(group, b.radius, b.height, b.color);
       this.group.add(group);
-      this.bumperMeshes.push({ mesh, pulse: 0 });
+      this.bumperMeshes.push({ mesh: group, pulse: 0 });
     }
   }
 
   private buildSweepers(): void {
     const hazardTex = getHazardStripeTexture('#FFE156', '#FF4B6E');
     RACE_SWEEPERS.forEach((sw, index) => {
-      // Center hub
-      const hub = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.9, 1.05, 1.6, 14),
-        createCelMaterial({ color: '#2B2D42' })
-      );
-      hub.position.set(sw.x, sw.y - 0.1, sw.z);
-      hub.castShadow = true;
-      addInkOutline(hub, 1.08);
-      this.group.add(hub);
+      attachSweeperHubModel(this.group, sw.x, sw.y, sw.z);
 
       const pivot = new THREE.Group();
       pivot.position.set(sw.x, sw.y, sw.z);
@@ -145,7 +124,6 @@ export class ObstacleRaceArena {
       addInkOutline(bar, 1.08);
       pivot.add(bar);
 
-      // End caps
       const capMat = createCelMaterial({ color: sw.color });
       for (const side of [-1, 1]) {
         const cap = new THREE.Mesh(new THREE.SphereGeometry(sw.barRadius * 1.25, 10, 10), capMat);
@@ -161,7 +139,6 @@ export class ObstacleRaceArena {
 
   private buildPendulums(): void {
     RACE_PENDULUMS.forEach((pen, index) => {
-      // Overhead gantry frame
       const frameMat = createCelMaterial({ color: '#FFE156' });
       const topBar = new THREE.Mesh(new THREE.BoxGeometry(17, 0.9, 0.9), frameMat);
       topBar.position.set(pen.pivotX, pen.pivotY + 0.5, pen.pivotZ);
@@ -186,44 +163,14 @@ export class ObstacleRaceArena {
       addInkOutline(rod, 1.15);
       pivot.add(rod);
 
-      const bob = new THREE.Mesh(
-        new THREE.SphereGeometry(pen.bobRadius, 16, 14),
-        createCelMaterial({ color: pen.color })
-      );
-      bob.position.y = -pen.length;
-      bob.castShadow = true;
-      addInkOutline(bob, 1.07);
-      pivot.add(bob);
-
+      attachPendulumBobModel(pivot, pen.bobRadius, -pen.length, pen.color);
       this.group.add(pivot);
       this.pendulumPivots.push({ pivot, index });
     });
   }
 
   private buildFinishArch(): void {
-    const z = RACE_FINISH_Z - 1.5;
-    const pillarMat = createCelMaterial({ color: '#FF4B6E' });
-    const goldMat = createCelMaterial({ color: '#FFE156' });
-
-    for (const side of [-1, 1]) {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 8.5, 12), pillarMat);
-      p.position.set(side * 7.8, 6.2, z);
-      p.castShadow = true;
-      addInkOutline(p, 1.07);
-      this.group.add(p);
-    }
-
-    const banner = new THREE.Mesh(new THREE.BoxGeometry(17.2, 2.2, 0.9), goldMat);
-    banner.position.set(0, 10.2, z);
-    banner.castShadow = true;
-    addInkOutline(banner, 1.05);
-    this.group.add(banner);
-
-    // Floating giant crown icon above finish
-    const crown = new THREE.Mesh(new THREE.OctahedronGeometry(1.15), createCelMaterial({ color: '#00F5D4' }));
-    crown.position.set(0, 12.6, z);
-    addInkOutline(crown, 1.1);
-    this.group.add(crown);
+    attachFinishArchModel(this.group, 0, 4.1, RACE_FINISH_Z - 2.0, 1.04);
   }
 
   public update(dt: number, roundTime: number): void {

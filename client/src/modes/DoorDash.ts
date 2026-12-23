@@ -8,6 +8,7 @@ import {
   type DoorWallRow,
 } from '@shared/constants';
 import { addInkOutline, createCelMaterial } from '../engine/CelRenderer';
+import { attachFinishArchModel } from '../engine/ObstacleModels';
 import { getCheckerTexture, getHalftonePlatformTexture } from '../engine/TextureGen';
 
 export interface DoorPhysicsResult {
@@ -107,20 +108,7 @@ export class DoorDashArena {
   }
 
   private buildFinishArch(): void {
-    const z = DOORS_FINISH_Z - 1.5;
-    const pillarMat = createCelMaterial({ color: '#FF4B6E' });
-    const goldMat = createCelMaterial({ color: '#FFE156' });
-
-    for (const side of [-1, 1]) {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 8.2, 12), pillarMat);
-      p.position.set(side * 8.6, 4.1, z);
-      addInkOutline(p, 1.07);
-      this.group.add(p);
-    }
-    const banner = new THREE.Mesh(new THREE.BoxGeometry(18.5, 2.0, 0.9), goldMat);
-    banner.position.set(0, 8.2, z);
-    addInkOutline(banner, 1.05);
-    this.group.add(banner);
+    attachFinishArchModel(this.group, 0, 0, DOORS_FINISH_Z - 2.0, 1.05);
   }
 
   public update(smashedDoors: Record<string, number>): void {

@@ -10,6 +10,7 @@ import {
   type CrumbleTileDef,
 } from '@shared/constants';
 import { addInkOutline, createCelMaterial } from '../engine/CelRenderer';
+import { attachFinishArchModel } from '../engine/ObstacleModels';
 import { getCheckerTexture, getHalftonePlatformTexture } from '../engine/TextureGen';
 
 interface CrumbleVisual {
@@ -50,20 +51,8 @@ export class CrumbleRunArena {
       this.group.add(mesh);
     }
 
-    // Finish arch
-    const z = CRUMBLE_FINISH_Z - 2.0;
-    const pillarMat = createCelMaterial({ color: '#06D6A0' });
-    const goldMat = createCelMaterial({ color: '#FFE156' });
-    for (const side of [-1, 1]) {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 8.2, 12), pillarMat);
-      p.position.set(side * 7.8, 5.5, z);
-      addInkOutline(p, 1.07);
-      this.group.add(p);
-    }
-    const banner = new THREE.Mesh(new THREE.BoxGeometry(17.2, 2.0, 0.9), goldMat);
-    banner.position.set(0, 9.6, z);
-    addInkOutline(banner, 1.05);
-    this.group.add(banner);
+    // Sculpted Blender Finish arch
+    attachFinishArchModel(this.group, 0, 1.55, CRUMBLE_FINISH_Z - 2.0, 1.0);
 
     // Collapsing square tiles across 4 long islands!
     const tileGeo = new THREE.BoxGeometry(CRUMBLE_TILE_SIZE - 0.16, 0.42, CRUMBLE_TILE_SIZE - 0.16);

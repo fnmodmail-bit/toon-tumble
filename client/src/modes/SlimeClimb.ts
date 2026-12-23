@@ -9,6 +9,7 @@ import {
   type BoxPlatformDef,
 } from '@shared/constants';
 import { addInkOutline, createCelMaterial } from '../engine/CelRenderer';
+import { attachBumperModel, attachFinishArchModel, attachSweeperHubModel } from '../engine/ObstacleModels';
 import {
   getCheckerTexture,
   getConveyorTexture,
@@ -32,7 +33,7 @@ export class SlimeClimbArena {
   private movingMeshes = new Map<string, { mesh: THREE.Mesh; def: BoxPlatformDef; prevX: number }>();
   private conveyorTextures: { tex: THREE.CanvasTexture; vz: number }[] = [];
   private sweeperPivots: { pivot: THREE.Group; index: number }[] = [];
-  private bumperMeshes: { mesh: THREE.Mesh; pulse: number }[] = [];
+  private bumperMeshes: { mesh: THREE.Object3D; pulse: number }[] = [];
   private slimeMesh: THREE.Mesh;
 
   constructor() {
@@ -86,29 +87,16 @@ export class SlimeClimbArena {
     for (const b of CLIMB_BUMPERS) {
       const group = new THREE.Group();
       group.position.set(b.x, b.y, b.z);
-      const mesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(b.radius, b.radius * 0.88, b.height, 16),
-        createCelMaterial({ color: b.color })
-      );
-      mesh.position.y = b.height / 2;
-      mesh.castShadow = true;
-      addInkOutline(mesh, 1.07);
-      group.add(mesh);
+      attachBumperModel(group, b.radius, b.height, b.color);
       this.group.add(group);
-      this.bumperMeshes.push({ mesh, pulse: 0 });
+      this.bumperMeshes.push({ mesh: group, pulse: 0 });
     }
   }
 
   private buildSweepers(): void {
     const hazardTex = getHazardStripeTexture('#FFE156', '#FF4B6E');
     CLIMB_SWEEPERS.forEach((sw, index) => {
-      const hub = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.9, 1.05, 1.6, 14),
-        createCelMaterial({ color: '#2B2D42' })
-      );
-      hub.position.set(sw.x, sw.y - 0.1, sw.z);
-      addInkOutline(hub, 1.08);
-      this.group.add(hub);
+      attachSweeperHubModel(this.group, sw.x, sw.y, sw.z);
 
       const pivot = new THREE.Group();
       pivot.position.set(sw.x, sw.y, sw.z);
@@ -126,19 +114,7 @@ export class SlimeClimbArena {
   }
 
   private buildSummitArch(): void {
-    const z = CLIMB_FINISH_Z - 2.0;
-    const pillarMat = createCelMaterial({ color: '#FF2E7E' });
-    const goldMat = createCelMaterial({ color: '#FFE156' });
-    for (const side of [-1, 1]) {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 8.5, 12), pillarMat);
-      p.position.set(side * 7.8, 16.5, z);
-      addInkOutline(p, 1.07);
-      this.group.add(p);
-    }
-    const banner = new THREE.Mesh(new THREE.BoxGeometry(17.2, 2.2, 0.9), goldMat);
-    banner.position.set(0, 20.6, z);
-    addInkOutline(banner, 1.05);
-    this.group.add(banner);
+    attachFinishArchModel(this.group, 0, 13.0, CLIMB_FINISH_Z - 2.0, 1.0);
   }
 
   public update(dt: number, roundTime: number): void {

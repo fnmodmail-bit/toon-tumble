@@ -4,6 +4,13 @@ import type { ThemedCourseDef } from '@shared/themedMaps';
 import { addInkOutline, createCelMaterial } from '../engine/CelRenderer';
 import { cloneGlb, loadGlbTemplate } from '../engine/ModelLoader';
 import {
+  attachBouncePadModel,
+  attachBumperModel,
+  attachFinishArchModel,
+  attachPendulumBobModel,
+  attachSweeperHubModel,
+} from '../engine/ObstacleModels';
+import {
   getCheckerTexture,
   getConveyorTexture,
   getHalftonePlatformTexture,
@@ -29,7 +36,7 @@ export class ThemedCourseArena {
   private conveyorTextures: { tex: THREE.CanvasTexture; vz: number }[] = [];
   private sweeperPivots: { pivot: THREE.Group; index: number }[] = [];
   private pendulumPivots: { pivot: THREE.Group; index: number }[] = [];
-  private bumperMeshes: { mesh: THREE.Mesh; pulse: number }[] = [];
+  private bumperMeshes: { mesh: THREE.Object3D; pulse: number }[] = [];
   private seaMesh: THREE.Mesh | null = null;
 
   constructor(def: ThemedCourseDef) {
@@ -92,38 +99,16 @@ export class ThemedCourseArena {
     for (const b of this.def.bumpers) {
       const g = new THREE.Group();
       g.position.set(b.x, b.y, b.z);
-      const mesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(b.radius, b.radius * 0.88, b.height, 16),
-        createCelMaterial({ color: b.color })
-      );
-      mesh.position.y = b.height / 2;
-      mesh.castShadow = true;
-      addInkOutline(mesh, 1.07);
-
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(b.radius * 1.01, 0.14, 8, 20),
-        createCelMaterial({ color: '#FFE156', emissive: '#FFB703', emissiveIntensity: 0.3 })
-      );
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.2;
-      mesh.add(ring);
-
-      g.add(mesh);
+      attachBumperModel(g, b.radius, b.height, b.color);
       this.group.add(g);
-      this.bumperMeshes.push({ mesh, pulse: 0 });
+      this.bumperMeshes.push({ mesh: g, pulse: 0 });
     }
   }
 
   private buildSweepers(): void {
     const hazardTex = getHazardStripeTexture('#FFE156', '#FF4B6E');
     this.def.sweepers.forEach((sw, index) => {
-      const hub = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.9, 1.05, 1.6, 14),
-        createCelMaterial({ color: '#2B2D42' })
-      );
-      hub.position.set(sw.x, sw.y - 0.1, sw.z);
-      addInkOutline(hub, 1.08);
-      this.group.add(hub);
+      attachSweeperHubModel(this.group, sw.x, sw.y, sw.z);
 
       const pivot = new THREE.Group();
       pivot.position.set(sw.x, sw.y, sw.z);
@@ -161,11 +146,7 @@ export class ThemedCourseArena {
       rod.position.y = -pen.length / 2;
       pivot.add(rod);
 
-      const bob = new THREE.Mesh(new THREE.SphereGeometry(pen.bobRadius, 16, 14), createCelMaterial({ color: pen.color }));
-      bob.position.y = -pen.length;
-      bob.castShadow = true;
-      addInkOutline(bob, 1.07);
-      pivot.add(bob);
+      attachPendulumBobModel(pivot, pen.bobRadius, -pen.length, pen.color);
       this.group.add(pivot);
       this.pendulumPivots.push({ pivot, index });
     });
@@ -173,33 +154,14 @@ export class ThemedCourseArena {
 
   private buildBouncePads(): void {
     for (const bp of this.def.bouncePads) {
-      const pad = new THREE.Mesh(
-        new THREE.CylinderGeometry(bp.radius, bp.radius * 1.08, 0.34, 18),
-        createCelMaterial({ color: bp.color, emissive: bp.color, emissiveIntensity: 0.35 })
-      );
-      pad.position.set(bp.x, bp.y, bp.z);
-      addInkOutline(pad, 1.07);
-      this.group.add(pad);
+      attachBouncePadModel(this.group, bp.x, bp.y, bp.z, bp.radius);
     }
   }
 
   private buildFinishArch(): void {
     const finishPlat = this.def.platforms.find((p) => p.kind === 'finish');
     const baseY = finishPlat ? finishPlat.y + finishPlat.h / 2 : 3;
-    const z = this.def.finishZ - 2.0;
-    const pillarMat = createCelMaterial({ color: this.def.archColor });
-    const goldMat = createCelMaterial({ color: '#FFE156' });
-
-    for (const side of [-1, 1]) {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 8.5, 12), pillarMat);
-      p.position.set(side * 8.4, baseY + 4.2, z);
-      addInkOutline(p, 1.07);
-      this.group.add(p);
-    }
-    const banner = new THREE.Mesh(new THREE.BoxGeometry(18.2, 2.2, 0.9), goldMat);
-    banner.position.set(0, baseY + 8.4, z);
-    addInkOutline(banner, 1.05);
-    this.group.add(banner);
+    attachFinishArchModel(this.group, 0, baseY, this.def.finishZ - 2.0, 1.02);
   }
 
   private buildSea(): void {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cloneGlb, loadGlbTemplate } from './ModelLoader';
 
 export const INK_COLOR = 0x1a1429;
 
@@ -90,12 +91,30 @@ export class CelWorldEnvironment {
   private skyMat!: THREE.ShaderMaterial;
   private clouds: { mesh: THREE.Group; baseX: number; speed: number; amp: number; phase: number }[] = [];
   private balloons: { mesh: THREE.Group; baseY: number; phase: number }[] = [];
+  private blimps: { mesh: THREE.Group; radius: number; speed: number; y: number; phase: number; centerZ: number }[] = [];
   private currentTheme: WorldTheme = 'sunny';
 
   constructor() {
     this.buildSkyDome();
     this.buildClouds();
     this.buildFloatingBalloons();
+    void this.loadBlimps();
+  }
+
+  private async loadBlimps(): Promise<void> {
+    const tpl = await loadGlbTemplate('/models/env_blimp.glb', 1.025);
+    if (!tpl) return;
+    const specs = [
+      { radius: 46, speed: 0.14, y: 26, phase: 0, centerZ: -45, scale: 1.45 },
+      { radius: 58, speed: -0.11, y: 34, phase: 2.3, centerZ: -110, scale: 1.65 },
+      { radius: 50, speed: 0.12, y: 29, phase: 4.4, centerZ: -165, scale: 1.35 },
+    ];
+    for (const s of specs) {
+      const m = cloneGlb(tpl);
+      m.scale.setScalar(s.scale);
+      this.group.add(m);
+      this.blimps.push({ mesh: m, radius: s.radius, speed: s.speed, y: s.y, phase: s.phase, centerZ: s.centerZ });
+    }
   }
 
   public setTheme(theme: WorldTheme, scene: THREE.Scene, sun: THREE.DirectionalLight): void {
@@ -217,6 +236,16 @@ export class CelWorldEnvironment {
     for (const b of this.balloons) {
       b.mesh.position.y = b.baseY + Math.sin(t * 0.9 + b.phase) * 1.6;
       b.mesh.rotation.y = Math.sin(t * 0.35 + b.phase) * 0.25;
+    }
+    for (const bl of this.blimps) {
+      const ang = t * bl.speed + bl.phase;
+      bl.mesh.position.set(
+        Math.cos(ang) * bl.radius,
+        bl.y + Math.sin(t * 0.8 + bl.phase) * 1.4,
+        bl.centerZ + Math.sin(ang) * bl.radius
+      );
+      // Face tangent travel direction
+      bl.mesh.rotation.y = -ang + (bl.speed >= 0 ? Math.PI / 2 : -Math.PI / 2);
     }
   }
 }

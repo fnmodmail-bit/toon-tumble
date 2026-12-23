@@ -11,6 +11,7 @@ import {
   type TipToeTileDef,
 } from '@shared/constants';
 import { addInkOutline, createCelMaterial } from '../engine/CelRenderer';
+import { attachFinishArchModel } from '../engine/ObstacleModels';
 import { getCheckerTexture, getHalftonePlatformTexture } from '../engine/TextureGen';
 
 interface TipToeVisual {
@@ -59,19 +60,8 @@ export class TipToeArena {
     addInkOutline(finishPad, 1.02);
     this.group.add(finishPad);
 
-    // Finish arch
-    const pillarMat = createCelMaterial({ color: '#8338EC' });
-    const goldMat = createCelMaterial({ color: '#FFE156' });
-    for (const side of [-1, 1]) {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.78, 7.6, 12), pillarMat);
-      p.position.set(side * (gridWidth / 2), 3.8, TIPTOE_FINISH_Z - 2.2);
-      addInkOutline(p, 1.07);
-      this.group.add(p);
-    }
-    const banner = new THREE.Mesh(new THREE.BoxGeometry(gridWidth + 1.5, 1.8, 0.8), goldMat);
-    banner.position.set(0, 7.6, TIPTOE_FINISH_Z - 2.2);
-    addInkOutline(banner, 1.05);
-    this.group.add(banner);
+    // Sculpted Blender Finish arch
+    attachFinishArchModel(this.group, 0, 0, TIPTOE_FINISH_Z - 2.2, 1.05);
 
     // Mystery tiles grid (with glowing cyan midway checkpoint row!)
     const tileGeo = new THREE.BoxGeometry(TIPTOE_TILE_SIZE - 0.18, 0.42, TIPTOE_TILE_SIZE - 0.18);
