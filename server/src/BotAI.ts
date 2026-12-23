@@ -40,6 +40,7 @@ import {
   type HexTileCoord,
   type TipToeTileDef,
 } from '../../shared/constants.js';
+import { THEMED_COURSES, isThemedCourseMode, type ThemedCourseDef } from '../../shared/themedMaps.js';
 import type { GameMode, PlayerState } from '../../shared/types.js';
 
 const BOT_NAMES = [
@@ -136,6 +137,8 @@ export function stepBotAI(
 
   if (mode === 'race') {
     stepRaceBot(bot, mem, dt, roundTime, hooks.onQualify);
+  } else if (isThemedCourseMode(mode)) {
+    stepThemedBot(bot, mem, THEMED_COURSES[mode], dt, roundTime, hooks.onQualify);
   } else if (mode === 'doors') {
     stepDoorsBot(bot, mem, dt, hooks);
   } else if (mode === 'tiptoe') {
@@ -435,6 +438,116 @@ function stepCrumbleBot(bot: PlayerState, mem: BotMemory, dt: number, roundTime:
   if (hSpeed > 0.4) bot.rotY = Math.atan2(bot.vx, bot.vz);
   bot.anim = !grounded ? (bot.vy > 0 ? 'jump' : 'fall') : hSpeed > 0.8 ? 'run' : 'idle';
   if (bot.z <= CRUMBLE_FINISH_Z && bot.y >= 0.8) hooks.onQualify(bot);
+}
+
+function stepThemedBot(
+  bot: PlayerState,
+  mem: BotMemory,
+  def: ThemedCourseDef,
+  dt: number,
+  roundTime: number,
+  onQualify: (bot: PlayerState) => void
+): void {
+  // Aim toward nearest platform slightly ahead of bot
+  let targetX = mem.laneBias * 0.45;
+  let wantJump = false;
+  const ahead = def.platforms.find((p) => p.z < bot.z - 1 && p.z > bot.z - 28);
+  if (ahead) {
+    let ax = ahead.x;
+    if (ahead.kind === 'moving' && ahead.moveAmp && ahead.moveSpeed) {
+      ax += Math.sin(roundTime * ahead.moveSpeed + (ahead.movePhase ?? 0)) * ahead.moveAmp;
+    }
+    targetX = ax + Math.max(-ahead.w * 0.3, Math.min(ahead.w * 0.3, mem.laneBias * 0.35));
+    if (ahead.y > bot.y + 0.3 || Math.abs(bot.z - (ahead.z + ahead.d / 2)) < 2.5) {
+      wantJump = true;
+    }
+  }
+
+  const speed = MOVE_SPEED * (0.76 + mem.skill * 0.2);
+  if (mem.stunTimer <= 0) {
+    const dx = targetX - bot.x;
+    bot.vx += (Math.max(-1, Math.min(1, dx * 0.65)) * speed - bot.vx) * Math.min(1, dt * 6);
+    bot.vz += (-speed - bot.vz) * Math.min(1, dt * 6);
+  } else {
+    bot.vx *= Math.exp(-3 * dt);
+    bot.vz *= Math.exp(-3 * dt);
+  }
+
+  bot.vy += GRAVITY * def.gravityScale * dt;
+  bot.x += bot.vx * dt;
+  bot.y += bot.vy * dt;
+  bot.z += bot.vz * dt;
+
+  let grounded = false;
+  for (const p of def.platforms) {
+    let px = p.x;
+    if (p.kind === 'moving' && p.moveAmp && p.moveSpeed) {
+      px += Math.sin(roundTime * p.moveSpeed + (p.movePhase ?? 0)) * p.moveAmp;
+    }
+    const topY = p.y + p.h / 2;
+    if (Math.abs(bot.x - px) <= p.w / 2 + 0.35 && Math.abs(bot.z - p.z) <= p.d / 2 + 0.35 && bot.y <= topY + 0.3 && bot.y >= topY - 1.4 && bot.vy <= 0) {
+      bot.y = topY;
+      bot.vy = 0;
+      grounded = true;
+      if (p.kind === 'conveyor') {
+        bot.x += (p.conveyorVx ?? 0) * dt;
+        bot.z += (p.conveyorVz ?? 0) * dt;
+      }
+      break;
+    }
+  }
+
+  // Bounce pads
+  for (const bp of def.bouncePads) {
+    if (Math.hypot(bot.x - bp.x, bot.z - bp.z) <= bp.radius + 0.4 && Math.abs(bot.y - bp.y) < 0.9) {
+      bot.vy = bp.boostY;
+      grounded = false;
+    }
+  }
+
+  if (grounded && wantJump && mem.jumpCooldown <= 0 && mem.stunTimer <= 0) {
+    bot.vy = JUMP_VELOCITY * (def.gravityScale < 0.8 ? 1.12 : 1.0);
+    mem.jumpCooldown = 0.72;
+    grounded = false;
+  }
+
+  for (const b of def.bumpers) {
+    const dx = bot.x - b.x;
+    const dz = bot.z - b.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < b.radius + 0.55 && Math.abs(bot.y - b.y) < 1.8) {
+      const nx = dist > 0.01 ? dx / dist : 1;
+      const nz = dist > 0.01 ? dz / dist : 0;
+      bot.vx = nx * b.force * 0.75;
+      bot.vz = nz * b.force * 0.75;
+      bot.vy = 5.5;
+      mem.stunTimer = 0.45;
+    }
+  }
+
+  if (bot.y < def.killY) {
+    let cp = def.checkpoints[0];
+    for (const c of def.checkpoints) {
+      if (bot.z <= c.z + 2) cp = c;
+    }
+    bot.x = (Math.random() - 0.5) * 6;
+    bot.y = cp.y + 2.5;
+    bot.z = cp.z;
+    bot.vx = 0;
+    bot.vy = 0;
+    bot.vz = 0;
+    mem.stunTimer = 0.1;
+  }
+
+  const hSpeed = Math.hypot(bot.vx, bot.vz);
+  if (hSpeed > 0.5) bot.rotY = Math.atan2(bot.vx, bot.vz);
+  bot.anim = mem.stunTimer > 0 ? 'ragdoll' : !grounded ? (bot.vy > 0 ? 'jump' : 'fall') : hSpeed > 0.8 ? 'run' : 'idle';
+
+  const finishPlat = def.platforms.find((p) => p.kind === 'finish');
+  const minFinY = finishPlat ? finishPlat.y - 0.5 : 1.0;
+  if (bot.z <= def.finishZ && bot.y >= minFinY) {
+    onQualify(bot);
+  }
 }
 
 function stepRaceBot(

@@ -83,9 +83,59 @@ export const MODE_INFO: Record<GameMode, { title: string; subtitle: string; badg
     badge: 'FİNAL',
     color: '#00D2C6',
   },
+  ice_race: {
+    title: 'BUZUL KAYDIRAĞI',
+    subtitle: '210 metrelik kaygan buz pisti! Buz kristalleri, kaydıraklar ve zıplama pedleri!',
+    badge: 'BUZ TEMASI',
+    color: '#38BDF8',
+  },
+  volcano: {
+    title: 'VOLKAN KAÇIŞI',
+    subtitle: 'Kızgın lavların üstünde 200 metrelik volkan parkuru! Ateş sarkaçlarına dikkat!',
+    badge: 'VOLKAN TEMASI',
+    color: '#FF5400',
+  },
+  space: {
+    title: 'UZAY İSTASYONU',
+    subtitle: 'Düşük yerçekiminde dev sıçramalar! Asteroidlerin arasından bitişe uç!',
+    badge: 'UZAY TEMASI',
+    color: '#7C3AED',
+  },
+  candy: {
+    title: 'ŞEKER DİYARI',
+    subtitle: 'Dev donutlar ve süper zıplatan lokum tamponlarla dolu 205 metrelik tatlı kaos!',
+    badge: 'ŞEKER TEMASI',
+    color: '#FF66C4',
+  },
+  cyber_run: {
+    title: 'SİBER NEON PİST',
+    subtitle: 'Gece yarısı turbo hız bantları, neon portallar ve çift lazer çubukları!',
+    badge: 'SİBER TEMA',
+    color: '#00F5D4',
+  },
+  jungle: {
+    title: 'ANTİK TAPINAK',
+    subtitle: 'Palmiyeler ve antik taş sarkaçlar arasında 210 metrelik altın tapınak yarışı!',
+    badge: 'ORMAN TEMASI',
+    color: '#10B981',
+  },
 };
 
-export const ALL_MODES: GameMode[] = ['race', 'doors', 'tiptoe', 'climb', 'crumble', 'spin', 'hex'];
+export const ALL_MODES: GameMode[] = [
+  'race',
+  'ice_race',
+  'volcano',
+  'space',
+  'candy',
+  'cyber_run',
+  'jungle',
+  'doors',
+  'tiptoe',
+  'climb',
+  'crumble',
+  'spin',
+  'hex',
+];
 
 // ==================== PHYSICS CONSTANTS ====================
 export const PLAYER_RADIUS = 0.52;

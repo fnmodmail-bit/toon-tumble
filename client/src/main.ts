@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import './style.css';
 import { PLAYER_RADIUS } from '@shared/constants';
+import { THEMED_COURSES, isThemedCourseMode } from '@shared/themedMaps';
 import type { BeanCosmetics, GameMode, PlayerState, RoomPhase, RoomState } from '@shared/types';
 import { soundManager } from './audio/SoundManager';
 import { BeanCharacter } from './engine/BeanCharacter';
-import { createCelScene } from './engine/CelRenderer';
+import { createCelScene, type WorldTheme } from './engine/CelRenderer';
 import { preloadAllModels } from './engine/ModelLoader';
 import { VFXManager } from './engine/VFXManager';
 import { CrumbleRunArena } from './modes/CrumbleRun';
@@ -14,6 +15,7 @@ import { LobbyStage } from './modes/LobbyStage';
 import { ObstacleRaceArena } from './modes/ObstacleRace';
 import { SlimeClimbArena } from './modes/SlimeClimb';
 import { SpinSurvivalArena } from './modes/SpinSurvival';
+import { ThemedCourseArena } from './modes/ThemedCourse';
 import { TipToeArena } from './modes/TipToe';
 import { NetworkClient } from './net/NetworkClient';
 import { PlayerController } from './physics/PlayerController';
@@ -36,6 +38,7 @@ scene.add(lobbyStage.group);
 
 let activeArenaGroup: THREE.Group | null = null;
 let raceArena: ObstacleRaceArena | null = null;
+let themedArena: ThemedCourseArena | null = null;
 let doorArena: DoorDashArena | null = null;
 let tipToeArena: TipToeArena | null = null;
 let climbArena: SlimeClimbArena | null = null;
@@ -174,12 +177,7 @@ net.onRoundReset = (payload) => {
   }
   const me = payload.players[net.myId];
   if (me) {
-    const linear =
-      payload.mode === 'race' ||
-      payload.mode === 'doors' ||
-      payload.mode === 'tiptoe' ||
-      payload.mode === 'climb' ||
-      payload.mode === 'crumble';
+    const linear = payload.mode !== 'hex' && payload.mode !== 'spin';
     const camYaw = linear ? 0 : Math.atan2(me.x, me.z);
     controller.reset(me.x, me.y, me.z, me.rotY, camYaw);
   }
@@ -235,6 +233,7 @@ function switchArena(mode: GameMode | 'lobby', seed = 0): void {
     }
     loadedArenaKey = '';
     lobbyStage.group.visible = true;
+    env.setTheme('sunny', scene, sun);
     return;
   }
 
@@ -247,6 +246,7 @@ function switchArena(mode: GameMode | 'lobby', seed = 0): void {
     activeArenaGroup = null;
   }
   raceArena = null;
+  themedArena = null;
   doorArena = null;
   tipToeArena = null;
   climbArena = null;
@@ -254,9 +254,15 @@ function switchArena(mode: GameMode | 'lobby', seed = 0): void {
   hexArena = null;
   spinArena = null;
 
+  let theme: WorldTheme = 'sunny';
   if (mode === 'race') {
     raceArena = new ObstacleRaceArena();
     activeArenaGroup = raceArena.group;
+  } else if (isThemedCourseMode(mode)) {
+    const def = THEMED_COURSES[mode];
+    themedArena = new ThemedCourseArena(def);
+    activeArenaGroup = themedArena.group;
+    theme = def.theme;
   } else if (mode === 'doors') {
     doorArena = new DoorDashArena(seed);
     activeArenaGroup = doorArena.group;
@@ -266,26 +272,31 @@ function switchArena(mode: GameMode | 'lobby', seed = 0): void {
       vfx.spawnImpactBurst(pos, '#FFE156');
     });
     activeArenaGroup = tipToeArena.group;
+    theme = 'candy';
   } else if (mode === 'climb') {
     climbArena = new SlimeClimbArena();
     activeArenaGroup = climbArena.group;
+    theme = 'volcano';
   } else if (mode === 'crumble') {
     crumbleArena = new CrumbleRunArena((pos, color) => {
       soundManager.play('hex_crack', { volume: 0.55 });
       vfx.spawnImpactBurst(pos, color);
     });
     activeArenaGroup = crumbleArena.group;
+    theme = 'cyber';
   } else if (mode === 'hex') {
     hexArena = new HexDropArena((pos, color) => {
       soundManager.play('hex_crack', { volume: 0.55 });
       vfx.spawnImpactBurst(pos, color);
     });
     activeArenaGroup = hexArena.group;
+    theme = 'space';
   } else if (mode === 'spin') {
     spinArena = new SpinSurvivalArena();
     activeArenaGroup = spinArena.group;
   }
 
+  env.setTheme(theme, scene, sun);
   loadedArenaKey = key;
   if (activeArenaGroup) scene.add(activeArenaGroup);
 }
@@ -479,6 +490,7 @@ function animate(): void {
 
     const activeTime = state.phase === 'playing' ? state.roundTime : 0;
     if (raceArena) raceArena.update(state.phase === 'playing' ? dt : 0, activeTime);
+    if (themedArena) themedArena.update(state.phase === 'playing' ? dt : 0, activeTime);
     if (doorArena) doorArena.update(state.smashedDoors);
     if (tipToeArena) tipToeArena.update(state.revealedTiles);
     if (climbArena) climbArena.update(state.phase === 'playing' ? dt : 0, activeTime);
@@ -487,19 +499,16 @@ function animate(): void {
     if (spinArena) spinArena.update(activeTime);
 
     if (me && state.phase === 'intro') {
-      const linear =
-        state.currentMode === 'race' ||
-        state.currentMode === 'doors' ||
-        state.currentMode === 'tiptoe' ||
-        state.currentMode === 'climb' ||
-        state.currentMode === 'crumble';
+      const linear = state.currentMode !== 'hex' && state.currentMode !== 'spin';
       const camYaw = linear ? 0 : Math.atan2(me.x, me.z);
       controller.reset(me.x, me.y, me.z, me.rotY, camYaw);
     }
 
     if (me && canPlay && (state.phase === 'playing' || state.phase === 'countdown')) {
       const isPlaying = state.phase === 'playing';
-      controller.stepInput(dt, isPlaying);
+      const gravScale = themedArena ? themedArena.def.gravityScale : 1.0;
+      const fricScale = themedArena ? themedArena.def.frictionScale : 1.0;
+      controller.stepInput(dt, isPlaying, gravScale, fricScale);
 
       let grounded = false;
       let groundY = -50;
@@ -514,6 +523,31 @@ function animate(): void {
         convVx = isPlaying ? res.conveyorVx : 0;
         convVz = isPlaying ? res.conveyorVz : 0;
         carryDx = isPlaying ? res.carryDx : 0;
+        if (isPlaying && res.knockback) {
+          controller.applyKnockback(res.knockback.vx, res.knockback.vy, res.knockback.vz, 0.55);
+          soundManager.play(res.knockback.sound, { volume: 0.9 });
+          vfx.spawnImpactBurst(res.knockback.pos);
+        }
+        if (isPlaying && res.respawn) {
+          soundManager.play('fall_whoosh', { volume: 0.8 });
+          controller.reset(res.respawn.x, res.respawn.y, res.respawn.z, Math.PI, controller.camYaw);
+        }
+        if (isPlaying && res.qualified && !localSentQualify) {
+          localSentQualify = true;
+          net.sendQualified();
+        }
+      } else if (themedArena) {
+        const res = themedArena.resolvePlayerPhysics(controller.pos, controller.vel, activeTime, isPlaying);
+        grounded = res.grounded;
+        groundY = res.groundY;
+        convVx = isPlaying ? res.conveyorVx : 0;
+        convVz = isPlaying ? res.conveyorVz : 0;
+        carryDx = isPlaying ? res.carryDx : 0;
+        if (isPlaying && res.bounceY) {
+          controller.vel.y = res.bounceY;
+          soundManager.play('bumper_boing', { volume: 0.9 });
+          vfx.spawnImpactBurst(controller.pos, '#00F5D4');
+        }
         if (isPlaying && res.knockback) {
           controller.applyKnockback(res.knockback.vx, res.knockback.vy, res.knockback.vz, 0.55);
           soundManager.play(res.knockback.sound, { volume: 0.9 });
@@ -714,9 +748,9 @@ function animate(): void {
     }
 
     if (state.phase === 'intro') {
-      if (state.currentMode === 'race' || state.currentMode === 'doors' || state.currentMode === 'crumble') {
-        camera.position.set(Math.sin(elapsed * 0.7) * 20, 24, -65 + Math.cos(elapsed * 0.7) * 45);
-        camera.lookAt(0, 2, -80);
+      if (state.currentMode === 'hex' || state.currentMode === 'spin') {
+        camera.position.set(Math.cos(elapsed * 0.55) * 24, 18, Math.sin(elapsed * 0.55) * 24);
+        camera.lookAt(0, state.currentMode === 'hex' ? 10 : 1, 0);
       } else if (state.currentMode === 'climb') {
         camera.position.set(Math.sin(elapsed * 0.7) * 22, 24, -55 + Math.cos(elapsed * 0.7) * 35);
         camera.lookAt(0, 7, -65);
@@ -724,8 +758,8 @@ function animate(): void {
         camera.position.set(Math.sin(elapsed * 0.7) * 16, 18, -32 + Math.cos(elapsed * 0.7) * 18);
         camera.lookAt(0, 0, -32);
       } else {
-        camera.position.set(Math.cos(elapsed * 0.55) * 24, 18, Math.sin(elapsed * 0.55) * 24);
-        camera.lookAt(0, state.currentMode === 'hex' ? 10 : 1, 0);
+        camera.position.set(Math.sin(elapsed * 0.7) * 20, 24, -75 + Math.cos(elapsed * 0.7) * 45);
+        camera.lookAt(0, 2, -90);
       }
     } else {
       let focusPos = controller.pos;

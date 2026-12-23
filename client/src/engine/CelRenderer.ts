@@ -70,10 +70,27 @@ export function addInkOutline(mesh: THREE.Mesh, scale = 1.055): THREE.Mesh {
   return outline;
 }
 
+export type WorldTheme = 'sunny' | 'ice' | 'volcano' | 'space' | 'candy' | 'cyber' | 'jungle';
+
+const THEME_PALETTES: Record<
+  WorldTheme,
+  { top: string; mid: string; horizon: string; bottom: string; fog: string; sun: string }
+> = {
+  sunny: { top: '#2B8CFF', mid: '#7CE0FF', horizon: '#FFF0C2', bottom: '#FF9EBB', fog: '#9CE6FF', sun: '#FFF6DC' },
+  ice: { top: '#1E3A8A', mid: '#38BDF8', horizon: '#E0F2FE', bottom: '#C4B5FD', fog: '#BAE6FD', sun: '#E0F7FF' },
+  volcano: { top: '#2A0A18', mid: '#9A1C2C', horizon: '#FF6B35', bottom: '#FF3B00', fog: '#8A2B2B', sun: '#FFD0A6' },
+  space: { top: '#09071A', mid: '#241452', horizon: '#5B21B6', bottom: '#1E1B4B', fog: '#1E1340', sun: '#D8CCFF' },
+  candy: { top: '#F472B6', mid: '#FBCFE8', horizon: '#FEF3C7', bottom: '#A7F3D0', fog: '#FBD5E8', sun: '#FFF5FA' },
+  cyber: { top: '#0D0628', mid: '#3B0764', horizon: '#FF006E', bottom: '#00D2C6', fog: '#2B0A4E', sun: '#C4F8FF' },
+  jungle: { top: '#0F766E', mid: '#34D399', horizon: '#FDE68A', bottom: '#F59E0B', fog: '#A7F3D0', sun: '#FFF0B3' },
+};
+
 export class CelWorldEnvironment {
   public readonly group = new THREE.Group();
+  private skyMat!: THREE.ShaderMaterial;
   private clouds: { mesh: THREE.Group; baseX: number; speed: number; amp: number; phase: number }[] = [];
   private balloons: { mesh: THREE.Group; baseY: number; phase: number }[] = [];
+  private currentTheme: WorldTheme = 'sunny';
 
   constructor() {
     this.buildSkyDome();
@@ -81,9 +98,23 @@ export class CelWorldEnvironment {
     this.buildFloatingBalloons();
   }
 
+  public setTheme(theme: WorldTheme, scene: THREE.Scene, sun: THREE.DirectionalLight): void {
+    if (this.currentTheme === theme) return;
+    this.currentTheme = theme;
+    const p = THEME_PALETTES[theme];
+    this.skyMat.uniforms.topColor.value.set(p.top);
+    this.skyMat.uniforms.midColor.value.set(p.mid);
+    this.skyMat.uniforms.horizonColor.value.set(p.horizon);
+    this.skyMat.uniforms.bottomColor.value.set(p.bottom);
+    if (scene.fog instanceof THREE.Fog) {
+      scene.fog.color.set(p.fog);
+    }
+    sun.color.set(p.sun);
+  }
+
   private buildSkyDome(): void {
-    const geo = new THREE.SphereGeometry(260, 32, 20);
-    const mat = new THREE.ShaderMaterial({
+    const geo = new THREE.SphereGeometry(280, 32, 20);
+    this.skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
@@ -120,7 +151,7 @@ export class CelWorldEnvironment {
         }
       `,
     });
-    const sky = new THREE.Mesh(geo, mat);
+    const sky = new THREE.Mesh(geo, this.skyMat);
     this.group.add(sky);
   }
 

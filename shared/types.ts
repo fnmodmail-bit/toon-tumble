@@ -1,4 +1,5 @@
-export type GameMode = 'race' | 'doors' | 'tiptoe' | 'climb' | 'crumble' | 'spin' | 'hex';
+export type ThemedCourseMode = 'ice_race' | 'volcano' | 'space' | 'candy' | 'cyber_run' | 'jungle';
+export type GameMode = 'race' | 'doors' | 'tiptoe' | 'climb' | 'crumble' | 'spin' | 'hex' | ThemedCourseMode;
 export type PlaylistMode = 'show' | GameMode;
 export type RoomPhase = 'lobby' | 'intro' | 'countdown' | 'playing' | 'round_end' | 'podium';
 

@@ -36,8 +36,8 @@ function generateRoomCode(existing: Set<string>): string {
 }
 
 function buildShowQueue(): GameMode[] {
-  const openers: GameMode[] = ['race', 'doors', 'crumble'];
-  const mids: GameMode[] = ['climb', 'tiptoe', 'spin'];
+  const openers: GameMode[] = ['race', 'ice_race', 'volcano', 'space', 'candy', 'cyber_run', 'jungle'];
+  const mids: GameMode[] = ['doors', 'tiptoe', 'climb', 'crumble', 'spin'];
   const r1 = openers[Math.floor(Math.random() * openers.length)];
   const r2 = mids[Math.floor(Math.random() * mids.length)];
   return [r1, r2, 'hex'];
@@ -407,14 +407,7 @@ export class RoomManager {
       p.vz = 0;
       p.anim = 'idle';
 
-      if (mode === 'race' || mode === 'doors' || mode === 'climb' || mode === 'crumble') {
-        const col = idx % 4;
-        const row = Math.floor(idx / 4);
-        p.x = (col - 1.5) * 2.8;
-        p.y = 1.0;
-        p.z = 6.5 - row * 2.4;
-        p.rotY = Math.PI;
-      } else if (mode === 'tiptoe') {
+      if (mode === 'tiptoe') {
         const col = idx % 4;
         const row = Math.floor(idx / 4);
         p.x = (col - 1.5) * 2.6;
@@ -429,13 +422,20 @@ export class RoomManager {
         p.z = Math.sin(ang) * rad;
         p.rotY = -ang + Math.PI;
       } else if (mode === 'spin') {
-        // Offset starting angle away from 0 rad so nobody spawns inside the spinning bars!
         const ang = 0.55 + (idx / Math.max(1, allPlayers.length)) * (Math.PI * 2 - 0.85);
         const rad = 7.4;
         p.x = Math.cos(ang) * rad;
         p.y = 0.05;
         p.z = Math.sin(ang) * rad;
         p.rotY = Math.atan2(-p.x, -p.z);
+      } else {
+        // All linear courses (race, doors, climb, crumble, ice_race, volcano, space, candy, cyber_run, jungle)
+        const col = idx % 4;
+        const row = Math.floor(idx / 4);
+        p.x = (col - 1.5) * 2.8;
+        p.y = 1.0;
+        p.z = 6.5 - row * 2.4;
+        p.rotY = Math.PI;
       }
     });
 
@@ -571,12 +571,7 @@ export class RoomManager {
       const all = Object.values(st.players);
       const humans = all.filter((p) => !p.isBot);
       const alive = all.filter((p) => !p.eliminated && !p.qualified);
-      const isRaceType =
-        st.currentMode === 'race' ||
-        st.currentMode === 'doors' ||
-        st.currentMode === 'tiptoe' ||
-        st.currentMode === 'climb' ||
-        st.currentMode === 'crumble';
+      const isRaceType = st.currentMode !== 'hex' && st.currentMode !== 'spin';
 
       if (isRaceType) {
         const allHumansDone = humans.length > 0 && humans.every((p) => p.qualified || p.eliminated);

@@ -192,7 +192,7 @@ export class PlayerController {
     this.diveTimer = 0;
   }
 
-  public stepInput(dt: number, canMove: boolean): void {
+  public stepInput(dt: number, canMove: boolean, gravityScale = 1.0, frictionScale = 1.0): void {
     if (this.keys.has('KeyQ')) this.camYaw += dt * 2.1;
 
     this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
@@ -229,7 +229,7 @@ export class PlayerController {
       const worldX = ix * cosY + iz * sinY;
       const worldZ = -ix * sinY + iz * cosY;
 
-      const accel = this.grounded ? 15 : 7.5;
+      const accel = (this.grounded ? 15 * frictionScale : 7.5);
       this.vel.x += (worldX * MOVE_SPEED * mag - this.vel.x) * Math.min(1, dt * accel);
       this.vel.z += (worldZ * MOVE_SPEED * mag - this.vel.z) * Math.min(1, dt * accel);
 
@@ -239,7 +239,7 @@ export class PlayerController {
       while (diff < -Math.PI) diff += Math.PI * 2;
       this.rotY += diff * Math.min(1, dt * 15);
     } else if (this.diveTimer <= 0 && this.stunTimer <= 0) {
-      const friction = this.grounded ? 12 : 2.2;
+      const friction = this.grounded ? 12 * frictionScale : 2.2;
       this.vel.x *= Math.exp(-friction * dt);
       this.vel.z *= Math.exp(-friction * dt);
     } else {
@@ -248,7 +248,7 @@ export class PlayerController {
     }
 
     if (canMove && this.jumpBufferTimer > 0 && this.coyoteTimer > 0 && this.stunTimer <= 0) {
-      this.vel.y = JUMP_VELOCITY;
+      this.vel.y = JUMP_VELOCITY * (gravityScale < 0.8 ? 1.12 : 1.0);
       this.grounded = false;
       this.coyoteTimer = 0;
       this.jumpBufferTimer = 0;
@@ -257,7 +257,7 @@ export class PlayerController {
       this.onJump?.(this.pos.clone());
     }
 
-    this.vel.y += GRAVITY * dt;
+    this.vel.y += GRAVITY * gravityScale * dt;
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;
     this.pos.z += this.vel.z * dt;

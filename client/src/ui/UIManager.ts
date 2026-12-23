@@ -24,6 +24,12 @@ export interface UICallbacks {
 const MODE_ICON: Record<PlaylistMode, IconName> = {
   show: 'trophy',
   race: 'flag',
+  ice_race: 'sparkles',
+  volcano: 'dive',
+  space: 'jump',
+  candy: 'crown',
+  cyber_run: 'play',
+  jungle: 'flag',
   doors: 'door',
   tiptoe: 'grid',
   climb: 'jump',
@@ -152,12 +158,7 @@ export class UIManager {
     }
     if (this.counterEl) {
       const all = Object.values(state.players);
-      const isRace =
-        state.currentMode === 'race' ||
-        state.currentMode === 'doors' ||
-        state.currentMode === 'tiptoe' ||
-        state.currentMode === 'climb' ||
-        state.currentMode === 'crumble';
+      const isRace = state.currentMode !== 'hex' && state.currentMode !== 'spin';
       if (isRace) {
         this.counterEl.textContent = `BİTİREN: ${state.qualifiedCount} / ${state.qualifyLimit}`;
       } else {
