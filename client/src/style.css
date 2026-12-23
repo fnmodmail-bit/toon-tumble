@@ -427,7 +427,9 @@ body {
   bottom: 100%;
   right: 0;
   margin-bottom: 10px;
-  width: 310px;
+  width: min(310px, calc(100vw - 28px));
+  max-height: min(360px, 60dvh);
+  overflow-y: auto;
   background: var(--cream);
   border: 4px solid var(--ink);
   border-radius: 22px;
@@ -952,51 +954,228 @@ body {
 }
 
 /* ==================== RESPONSIVE MOBILE LAYOUT ==================== */
+/* Never show desktop WASD hints on touch devices (both portrait & landscape!) */
+@media (hover: none), (pointer: coarse) {
+  .controls-bar {
+    display: none !important;
+  }
+}
+
+/* Mobile Portrait & Narrow Screens */
 @media (max-width: 760px) {
-  .fg-brand-text {
-    display: none;
+  .fg-topbar {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: space-between;
   }
   .fg-brand {
-    padding: 7px 11px;
+    display: none;
+  }
+  .fg-nav-tabs {
+    padding: 3px;
+    gap: 3px;
   }
   .fg-tab {
-    padding: 7px 13px;
-    font-size: 0.88rem;
+    padding: 6px 12px;
+    font-size: 0.84rem;
+    gap: 5px;
+  }
+  .fg-top-right {
+    gap: 5px;
+  }
+  .fg-name-pill {
+    padding: 4px 8px 4px 10px;
+    border-width: 3px;
   }
   .fg-name-input {
-    width: 78px;
-    font-size: 0.85rem;
+    width: 68px;
+    font-size: 0.82rem;
+  }
+  .fg-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-width: 3px;
+  }
+
+  /* Stack Home Join & Create cleanly with zero overlap! */
+  .fg-bottom-left {
+    bottom: max(90px, calc(env(safe-area-inset-bottom) + 84px));
+    left: 50%;
+    transform: translateX(-50%);
+    align-items: center;
+    width: calc(100vw - 24px);
+  }
+  .fg-join-strip {
+    width: min(320px, 100%);
+    justify-content: space-between;
+  }
+  .fg-code-input {
+    flex: 1;
+    min-width: 0;
+  }
+  .fg-bottom-right {
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
+    align-items: center;
+    gap: 8px;
   }
   .fg-play-cta {
-    min-width: 180px;
+    width: min(320px, 100%);
+    min-width: 0;
     padding: 13px 22px;
     font-size: 1.25rem;
   }
   .fg-mode-ticket {
-    min-width: 210px;
-    padding: 8px 12px;
+    width: min(320px, calc(100vw - 24px));
+    min-width: 0;
+    padding: 8px 14px;
+  }
+  .fg-squad-box {
+    top: 62px;
+    left: 10px;
+    max-width: calc(100vw - 20px);
+  }
+  .fg-squad-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-height: 76px;
+    overflow-y: auto;
   }
   .fg-wardrobe {
     top: auto;
-    bottom: max(12px, env(safe-area-inset-bottom));
-    left: 12px;
-    right: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 10px;
+    right: 10px;
     width: auto;
     max-width: none;
-    max-height: 46dvh;
+    max-height: 44dvh;
+    padding: 12px;
   }
   .fg-spin-hint {
     display: none;
   }
   .controls-bar {
-    display: none;
+    display: none !important;
+  }
+  .hud-top {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    gap: 5px;
   }
   .hud-pill {
-    padding: 5px 10px;
-    font-size: 0.84rem;
+    padding: 5px 9px;
+    font-size: 0.78rem;
+    border-width: 3px;
+    gap: 5px;
   }
   .hud-timer {
-    font-size: 1.35rem;
-    padding: 4px 14px;
+    font-size: 1.2rem;
+    padding: 4px 12px;
+  }
+  .spectate-pill {
+    bottom: 16px;
+    font-size: 0.85rem;
+    padding: 6px 12px;
+  }
+}
+
+/* Mobile Landscape (Short Viewport Height!) */
+@media (max-height: 500px) {
+  .fg-topbar {
+    top: 6px;
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+  }
+  .fg-brand {
+    padding: 5px 12px;
+    font-size: 0.95rem;
+  }
+  .fg-tab {
+    padding: 5px 13px;
+    font-size: 0.84rem;
+  }
+  .fg-icon-btn {
+    width: 34px;
+    height: 34px;
+    border-width: 3px;
+  }
+  .fg-squad-box {
+    top: 54px;
+    max-width: 230px;
+  }
+  .fg-squad-list {
+    max-height: 110px;
+    overflow-y: auto;
+  }
+  .fg-room-pill {
+    padding: 5px 10px;
+  }
+  .fg-room-code {
+    font-size: 1.2rem;
+  }
+  .fg-bottom-left {
+    bottom: 10px;
+    left: max(12px, env(safe-area-inset-left));
+    transform: none;
+    width: auto;
+  }
+  .fg-bottom-right {
+    bottom: 10px;
+    right: max(12px, env(safe-area-inset-right));
+    left: auto;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .fg-play-cta {
+    min-width: 170px;
+    width: auto;
+    padding: 10px 22px;
+    font-size: 1.15rem;
+  }
+  .fg-mode-ticket {
+    min-width: 205px;
+    width: auto;
+    padding: 6px 12px;
+  }
+  .fg-mode-name {
+    font-size: 0.95rem;
+  }
+  .fg-wardrobe {
+    top: 52px;
+    bottom: 8px;
+    left: max(10px, env(safe-area-inset-left));
+    right: auto;
+    width: 270px;
+    max-height: none;
+    padding: 10px;
+  }
+  .fg-spin-hint {
+    display: none;
+  }
+  .joy-base {
+    width: 108px;
+    height: 108px;
+    bottom: 14px;
+  }
+  .joy-knob {
+    width: 46px;
+    height: 46px;
+  }
+  .m-btn-jump {
+    width: 72px;
+    height: 72px;
+  }
+  .m-btn-dive {
+    width: 58px;
+    height: 58px;
+  }
+  .m-btn-emote {
+    width: 44px;
+    height: 44px;
   }
 }

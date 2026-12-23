@@ -41,6 +41,7 @@ export class UIManager {
   private activeTab: 'play' | 'wardrobe' = 'play';
   private wardrobeTab: 'costume' | 'color' | 'pattern' = 'costume';
   private modePickerOpen = false;
+  private isTouchDevice = false;
 
   private feedItems: { id: number; text: string; kind: 'qualify' | 'eliminated' }[] = [];
   private nextFeedId = 1;
@@ -64,6 +65,26 @@ export class UIManager {
     if (urlRoom) {
       this.joinCode = urlRoom.toUpperCase().slice(0, 4);
     }
+
+    this.isTouchDevice =
+      'ontouchstart' in window ||
+      navigator.maxTouchPoints > 0 ||
+      window.matchMedia('(pointer: coarse)').matches;
+
+    window.addEventListener(
+      'touchstart',
+      () => {
+        if (!this.isTouchDevice) {
+          this.isTouchDevice = true;
+          this.lastRenderKey = '';
+        }
+      },
+      { passive: true }
+    );
+
+    document.addEventListener('fullscreenchange', () => {
+      this.syncFullscreenButton();
+    });
 
     this.render(null, '', null);
   }
@@ -160,6 +181,9 @@ export class UIManager {
             ${icon('edit', 15)}
             <input id="inp-name" class="fg-name-input" maxlength="14" value="${escapeHtml(this.playerName)}" placeholder="İsmin..." aria-label="Oyuncu İsmi" />
           </div>
+          <button id="btn-fullscreen" class="fg-icon-btn" title="Tam Ekran" aria-label="Tam Ekran">
+            ${icon(document.fullscreenElement ? 'exitFullscreen' : 'fullscreen', 19)}
+          </button>
           <button id="btn-mute" class="fg-icon-btn" title="Sesi Aç / Kapat" aria-label="Ses">
             ${icon(soundManager.isMuted() ? 'volumeOff' : 'volumeOn', 20)}
           </button>
@@ -477,8 +501,11 @@ export class UIManager {
           <span>${info.title}</span>
         </div>
         <div id="hud-timer" class="hud-pill hud-timer">${Math.max(0, Math.ceil(state.phaseTimer))}s</div>
-        <div style="display:flex;align-items:center;gap:8px;pointer-events:auto;">
+        <div style="display:flex;align-items:center;gap:6px;pointer-events:auto;">
           <div id="hud-counter" class="hud-pill">...</div>
+          <button id="btn-fullscreen" class="fg-icon-btn" title="Tam Ekran" aria-label="Tam Ekran">
+            ${icon(document.fullscreenElement ? 'exitFullscreen' : 'fullscreen', 18)}
+          </button>
           <button id="btn-mute" class="fg-icon-btn" aria-label="Ses">
             ${icon(soundManager.isMuted() ? 'volumeOff' : 'volumeOn', 19)}
           </button>
@@ -499,13 +526,17 @@ export class UIManager {
           : ''
       }
 
-      <div class="controls-bar">
-        <span><span class="kbd">WASD</span>Hareket</span>
-        <span><span class="kbd">SPACE</span>Zıpla</span>
-        <span><span class="kbd">SHIFT / SAĞ TIK</span>Dal</span>
-        <span><span class="kbd">F</span>Selam</span>
-        <span><span class="kbd">SÜRÜKLE</span>Kamera</span>
-      </div>
+      ${
+        this.isTouchDevice
+          ? ''
+          : `<div class="controls-bar">
+              <span><span class="kbd">WASD</span>Hareket</span>
+              <span><span class="kbd">SPACE</span>Zıpla</span>
+              <span><span class="kbd">SHIFT / SAĞ TIK</span>Dal</span>
+              <span><span class="kbd">F</span>Selam</span>
+              <span><span class="kbd">SÜRÜKLE</span>Kamera</span>
+            </div>`
+      }
     `;
 
     this.timerEl = this.root.querySelector('#hud-timer');
@@ -681,6 +712,36 @@ export class UIManager {
       const btn = this.root.querySelector('#btn-mute');
       if (btn) btn.innerHTML = icon(soundManager.isMuted() ? 'volumeOff' : 'volumeOn', 20);
     });
+
+    this.root.querySelector('#btn-fullscreen')?.addEventListener('click', () => {
+      soundManager.unlock();
+      soundManager.play('ui_click');
+      void this.toggleFullscreen();
+    });
+  }
+
+  private async toggleFullscreen(): Promise<void> {
+    const doc = document as Document & { webkitExitFullscreen?: () => Promise<void>; webkitFullscreenElement?: Element };
+    const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+    try {
+      if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+        if (doc.exitFullscreen) await doc.exitFullscreen();
+        else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+      } else {
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      }
+    } catch {
+      // Some iOS browsers restrict programmatic fullscreen; fail silently
+    }
+    this.syncFullscreenButton();
+  }
+
+  private syncFullscreenButton(): void {
+    const btn = this.root.querySelector('#btn-fullscreen');
+    if (btn) {
+      btn.innerHTML = icon(document.fullscreenElement ? 'exitFullscreen' : 'fullscreen', 19);
+    }
   }
 }
 
